@@ -1799,7 +1799,7 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
-const VAPID_KEY = "BHVKczf-qi6Dcun5s4GdvMoBnRDUe5vOTsKg5seNNgvgMBodd_fwlMaVNOROwIWJEZYOzRqXIhLC16Ore-3CDSs";
+const VAPID_KEY = "BNG5mhJSWmjPb9saS0U4KPY4-bdrTMhHxtmc7bZMVce9vkJ7BB2j17gj9ZdzYN3TLBA9h0XBuNxQbkuW2atnB3U";
 
 // حالات الحجز التي يكون فيها صاحبه ما زال في الطابور
 // [V5.33.2] "reserved" = رقم محجوز لم يُدخل صاحبه رمزه بعد (MasterV2.6 وما بعده)،
@@ -1977,12 +1977,12 @@ let autoClearTimer = null;
 /* [TRACK] حالة تتبّع التذكرة الورقية — تُحفظ في المتصفح فتبقى بعد إعادة التحميل أو إغلاق الصفحة.
    { ticket, margin, notify, pushOk, token, startedAt, startBefore, seenCurrent,
      turnSeen, turnConsole, doneAt, lastBefore, turnAlerted } */
-const WORKER_URL = "https://bitter-art-c98c.mohammed-khemila.workers.dev";
+const WORKER_URL = "https://odd-hill-74b6.m7025065.workers.dev";
 
 /* [TURNSTILE] 2026-11-28 — تحقق Cloudflare Turnstile قبل اشتراك تتبّع جديد (يمنع البرامج من الإغراق).
    المفتاح العلني (Site Key) من لوحة Cloudflare. فارغ = معطّل، والـ Worker لا يطلبه ما لم يُضبط سره.
    في الغالب لا يرى الزبون شيئاً، ولا يظهر المربع إلا إن احتاج Cloudflare تأكيداً منه. */
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGW4ECDKDzlvYc6B";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGp6Z98GgeVJD3fM";
 let turnstileLoading = null;
 let turnstileWidgetId = null;
 function loadTurnstile() {
