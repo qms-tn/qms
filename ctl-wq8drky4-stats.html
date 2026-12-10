@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<!-- ctl-wq8drky4-stats.html: صفحة التقارير والإحصائيات لنظام الطابور (QMS) — لصاحب النظام وحده.
+     تقرأ: stats/raw/<يوم> (يكتبها الـ Cloudflare Worker، انظر [27] STATS فيه)  وتقرأ وتكتب: stats/daily/<يوم> (ملخّصات)
+     الحماية الحقيقية في قواعد Firebase (البريد المصرّح وحده). ?demo=1 يعرض الصفحة ببيانات مصطنعة دون دخول. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#151A5D">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>التقارير والإحصائيات | نظام الطابور</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#151A5D; --primary-dark:#0c0f38; --secondary:#252d87;
+  --yellow:#F6BE29; --yellow-dark:#cf9a11;
+  --green:#16a34a; --green-bg:#dcfce7; --red:#dc2626; --red-bg:#fee2e2;
+  --orange:#d97706; --orange-bg:#fef3c7; --blue-bg:#e0e7ff;
+  --bg:#f4f6fa; --white:#fff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+  --radius:16px; --shadow:0 4px 18px rgba(21,26,93,.07);
+  /* ألوان الرسوم (مجموعة مُتحقَّق منها لعمى الألوان: الأزرق ثم البرتقالي) */
+  --s1:#2a78d6; --s2:#eb6834; --grid:#e1e0d9; --axis:#c3c2b7; --ink2:#52514e; --ink3:#898781;
+  --st-good:#0ca30c; --st-warn:#fab219; --st-crit:#d03b3b; --st-none:#e2e8f0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-weight:600;line-height:1.6}
+button,input,select{font-family:inherit}
+.hidden{display:none!important}
+a{color:inherit}
+
+header{background:linear-gradient(135deg,var(--primary-dark),var(--primary) 55%,var(--secondary));color:#fff;padding:18px 20px 22px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:var(--yellow)}
+.head-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.head-inner img{width:48px;height:48px;border-radius:12px;background:#fff;object-fit:contain;padding:4px}
+.head-title h1{font-size:20px;font-weight:900;letter-spacing:-.3px}
+.head-title p{font-size:13px;opacity:.8;font-weight:600}
+.head-acts{margin-inline-start:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn-back{background:rgba(255,255,255,.15);color:#fff;text-decoration:none;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800}
+.btn-back:hover{background:rgba(255,255,255,.28)}
+.user-box{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);padding:6px 8px 6px 12px;border-radius:999px}
+.user-box img{width:30px;height:30px;border-radius:50%;padding:0}
+.user-box span{font-size:13px;font-weight:700;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-out{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer}
+
+main{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
+.gate{max-width:440px;margin:60px auto;background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:34px 28px;text-align:center}
+.gate .lock{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:30px}
+.gate h2{font-size:21px;font-weight:900;color:var(--primary);margin-bottom:8px}
+.gate p{color:var(--muted);font-size:14.5px;margin-bottom:22px}
+.btn-google{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;color:var(--text);cursor:pointer}
+.btn-google svg{width:20px;height:20px}
+.gate .denied-mail{direction:ltr;display:inline-block;background:var(--red-bg);color:var(--red);padding:4px 12px;border-radius:8px;font-size:14px;margin-bottom:18px}
+
+/* شريط الفترة */
+.toolbar{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:0;background:var(--bg);color:var(--muted);padding:7px 14px;border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer}
+.chip.on{background:var(--primary);color:#fff}
+.range{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:800;color:var(--muted);flex-wrap:wrap}
+.range input{padding:6px 8px;border:1.5px solid var(--border);border-radius:10px;font-size:13.5px;font-weight:700;color:var(--text);direction:ltr}
+.tb-acts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:8px 14px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--secondary)}
+.btn-ghost{background:var(--bg);color:var(--text)}
+.btn-ghost:hover:not(:disabled){background:var(--border)}
+.btn-yellow{background:var(--yellow);color:var(--primary-dark)}
+.status-line{font-size:13px;color:var(--muted);margin:0 4px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.demo-banner{background:var(--orange-bg);color:#92400e;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:12px;font-weight:700}
+
+/* البطاقات */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h3{font-size:16.5px;font-weight:900;color:var(--primary);display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.card .sub{font-size:13px;color:var(--muted);margin-bottom:14px;font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+.grid2 .card{margin-bottom:0}
+.gap{height:16px}
+.sec-title{font-size:19px;font-weight:900;color:var(--primary);margin:26px 4px 12px;display:flex;align-items:center;gap:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.kpi{background:var(--bg);border-radius:12px;padding:12px 14px;position:relative}
+.kpi .k{font-size:12.5px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:24px;font-weight:900;color:var(--text);margin-top:2px;line-height:1.3}
+.kpi .v small{font-size:13px;font-weight:700;color:var(--muted)}
+.kpi .n{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.kpi.st-good{box-shadow:inset 4px 0 0 var(--st-good)}
+.kpi.st-warn{box-shadow:inset 4px 0 0 var(--st-warn)}
+.kpi.st-crit{box-shadow:inset 4px 0 0 var(--st-crit)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:999px;margin-inline-start:4px;vertical-align:middle}
+.badge.good{background:var(--green-bg);color:#166534}
+.badge.warn{background:var(--orange-bg);color:#92400e}
+.badge.crit{background:var(--red-bg);color:#991b1b}
+
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px}
+.pill.g{background:var(--green-bg);color:var(--green)}
+.pill.r{background:var(--red-bg);color:var(--red)}
+.pill.o{background:var(--orange-bg);color:var(--orange)}
+.pill.b{background:var(--blue-bg);color:var(--secondary)}
+.pill.n{background:var(--bg);color:var(--muted)}
+
+.notice{border-radius:12px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+.notice.warn{background:var(--orange-bg);color:#92400e}
+.notice.err{background:var(--red-bg);color:#991b1b}
+.notice.info{background:var(--blue-bg);color:var(--secondary)}
+.notice.ok{background:var(--green-bg);color:#166534}
+.empty{color:var(--muted);font-size:13.5px;text-align:center;padding:18px 0}
+
+/* الرسوم */
+.chart{width:100%;direction:ltr}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:'Cairo',Arial,sans-serif;font-size:11px;fill:var(--ink3);font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);font-weight:700;margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.hit{fill:transparent;cursor:default}
+.hit:hover{fill:rgba(21,26,93,.05)}
+#tip{position:fixed;pointer-events:none;background:var(--text);color:#fff;font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:9px;z-index:60;max-width:280px;line-height:1.5;white-space:pre-line;opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{font-size:12.5px;color:var(--muted);font-weight:800;text-align:start;padding:7px 6px;border-bottom:1.5px solid var(--border);white-space:nowrap}
+table.t td{padding:7px 6px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+table.t tr:last-child td{border-bottom:0}
+table.t td.num{direction:ltr;text-align:right}
+.tbl-wrap{overflow-x:auto}
+.bar-in{height:6px;border-radius:999px;background:var(--bg);min-width:60px;overflow:hidden}
+.bar-in div{height:100%;background:var(--s1);border-radius:999px}
+
+.ev{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px;align-items:flex-start}
+.ev:last-child{border-bottom:0}
+.ev .tm{direction:ltr;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:800;min-width:92px;font-size:12.5px;padding-top:1px}
+.ev .ic{width:22px;text-align:center;flex-shrink:0}
+.ev .tx{flex:1}
+.ev .tx small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.ev-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+
+.formula{background:var(--primary);color:#fff;border-radius:14px;padding:16px 18px;font-size:16px;font-weight:800;line-height:1.9}
+.formula b{color:var(--yellow);font-size:20px}
+.mono{direction:ltr;unicode-bidi:embed;font-family:Consolas,monospace;font-size:12.5px;background:var(--bg);padding:8px 10px;border-radius:10px;display:block;white-space:pre-wrap;word-break:break-all;color:var(--text);margin-top:8px}
+details summary{cursor:pointer;font-weight:800;color:var(--secondary);font-size:14px}
+details[open] summary{margin-bottom:10px}
+.setting{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:700}
+.setting input{width:60px;padding:4px 6px;border:1.5px solid var(--border);border-radius:8px;text-align:center;font-weight:800;direction:ltr}
+.method{font-size:13px;color:var(--muted);line-height:1.9}
+.method li{margin-inline-start:18px}
+.loading{display:flex;align-items:center;gap:10px;justify-content:center;padding:40px 0;color:var(--muted);font-weight:800}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--primary);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-150%);background:var(--text);color:#fff;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:700;z-index:50;transition:transform .25s;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.toast.err{background:var(--red)}
+.print-head{display:none}
+
+@media (max-width:560px){
+  .head-title h1{font-size:17px}
+  .grid2{grid-template-columns:1fr}
+  .toolbar{position:static}
+  .kpi .v{font-size:20px}
+  .user-box span{max-width:110px}
+}
+@media print{
+  body{background:#fff}
+  header,.toolbar,.no-print,#tip,.ev-filter{display:none!important}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;border:1px solid var(--border);break-inside:avoid}
+  .print-head{display:block;font-size:18px;font-weight:900;color:var(--primary);margin-bottom:10px}
+  details{display:block}
+  details>*{display:block}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <img src="logo.png" alt="" onerror="this.style.display='none'">
+    <div class="head-title">
+      <h1>التقارير والإحصائيات</h1>
+      <p>أداء الشبابيك وانتظار الزبائن، واستقرار النظام وأعطاله</p>
+    </div>
+    <div class="head-acts">
+      <a class="btn-back" href="ctl-wq8drky4.html">→ لوحة التحكم</a>
+      <div class="user-box hidden" id="userBox">
+        <img id="userPhoto" alt="" referrerpolicy="no-referrer">
+        <span id="userEmail"></span>
+        <button class="btn-out" id="btnLogout">خروج</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="gate" id="viewLoading"><div class="lock">⏳</div><h2>لحظةً من فضلك…</h2><p>نتحقّق من حالة الدخول.</p></div>
+  <div class="gate hidden" id="viewLogin">
+    <div class="lock">🔒</div>
+    <h2>هذه الصفحة لصاحب النظام وحده</h2>
+    <p>سجّل الدخول بحساب Google المصرّح له لترى التقارير.</p>
+    <button class="btn-google" id="btnLogin">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      الدخول بحساب Google
+    </button>
+  </div>
+  <div class="gate hidden" id="viewDenied">
+    <div class="lock">⛔</div>
+    <h2>هذا الحساب لا يملك صلاحية الدخول</h2>
+    <div class="denied-mail" id="deniedMail"></div>
+    <p>التقارير مقصورة على حساب صاحب النظام.</p>
+    <button class="btn btn-primary" id="btnLogout2">الخروج من هذا الحساب</button>
+  </div>
+
+  <div class="hidden" id="viewPanel">
+    <div class="demo-banner hidden" id="demoBanner">عرض تجريبي: الأرقام هنا مصطنعة لتجربة الصفحة، وليست من نظامك. افتح الصفحة دون ‎?demo=1‎ لترى بياناتك.</div>
+
+    <div class="toolbar">
+      <div class="chips" id="chips">
+        <button class="chip" data-p="today">اليوم</button>
+        <button class="chip" data-p="yesterday">أمس</button>
+        <button class="chip" data-p="7">آخر 7 أيام</button>
+        <button class="chip" data-p="30">آخر 30 يوماً</button>
+        <button class="chip" data-p="90">آخر 90 يوماً</button>
+      </div>
+      <div class="range">
+        من <input type="date" id="dFrom"> إلى <input type="date" id="dTo">
+        <button class="btn btn-ghost" id="btnRange">عرض</button>
+      </div>
+      <div class="tb-acts">
+        <button class="btn btn-ghost" id="btnCsv">⬇️ تصدير CSV</button>
+        <button class="btn btn-primary" id="btnPrint">🖨️ طباعة التقرير</button>
+      </div>
+    </div>
+    <div class="status-line" id="statusLine"></div>
+    <div class="print-head" id="printHead"></div>
+    <div class="notice err hidden" id="permNotice"></div>
+    <div id="out"></div>
+  </div>
+</main>
+<div id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// =====================================================================
+// الإعداد
+// =====================================================================
+const ADMIN_EMAIL = "mohammed.khemila@gmail.com";
+const firebaseConfig = {
+  apiKey: "AIzaSyDMXCn68jPTrbwHZ7-YXI3HtiG84gOkITU",
+  authDomain: "qms-online-2658d.firebaseapp.com",
+  databaseURL: "https://qms-online-2658d-default-rtdb.firebaseio.com",
+  projectId: "qms-online-2658d"
+};
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+
+const SUM_V = 1;                 // نسخة صيغة الملخّص: تغييرها يجعل الصفحة تعيد حساب الأيام المحفوظة
+const TZ_MS = 3600 * 1000;       // تونس UTC+1 (كما في الـ Worker)
+const PREC_MS = 90 * 1000;       // قفزة في الأرقام خلال هذه المدّة تُعدّ دقيقة التوقيت
+const SVC_MAX_S = 45 * 60;       // خدمة أطول من هذا لا تُعدّ (توقّف أو استراحة)
+const PAUSE_S = 20 * 60;         // فجوة بين نداءين على الشبّاك نفسه أطول من هذا = توقّف
+const SHORT_S = 30;              // نداء تلاه نداء آخر قبل 30 ثانية: صاحبه غائب على الأرجح
+const OUTAGE_MIN = 3;            // دقائق متتالية بلا اتصال = انقطاع
+const COUNTERS = {
+  wifi_disconnects: "انقطاعات WiFi", file_errors: "أخطاء ملفات الصوت", audio_aborts: "أصوات قُطعت",
+  audio_queue_overflow: "امتلاء طابور الصوت", df_errors: "أخطاء شريحة الصوت", busy_start_timeouts: "تأخّر بدء الصوت",
+  busy_stuck_low: "إشارة BUSY عالقة", link_bad_checksum: "إطارات تالفة مع Atmega",
+};
+const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const OTA_NAMES = { ota: "البرنامج الرئيسي", ota_printer: "الطابعة", ota_camera: "كاميرا QR", ota_atmega: "Atmega" };
+const OTA_STATES = { installed: "نُزّل التحديث", verifying: "التحديث تحت التجربة", ok: "نجح التحديث", failed: "فشل التحديث",
+  retry_later: "التحديث سيُعاد لاحقاً", rolled_back: "أُرجعت النسخة السابقة", bad_name: "اسم ملف التحديث غير صالح", no_camera: "الكاميرا غير متصلة للتحديث" };
+
+let SLA_MIN = 15;
+try { const v = Number(localStorage.getItem("qms_stats_sla")); if (v >= 1 && v <= 180) SLA_MIN = v; } catch (e) {}
+
+// =====================================================================
+// أدوات
+// =====================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let serverOffset = 0;
+const nowServer = () => Date.now() + serverOffset;
+const dayStart = day => Date.parse(day + "T00:00:00Z") - TZ_MS;
+const hm = ms => new Date(ms + TZ_MS).toISOString().slice(11, 16);
+const hourOf = ms => new Date(ms + TZ_MS).getUTCHours();
+const addDays = (day, k) => new Date(Date.parse(day + "T00:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+const todayKey = () => new Date(nowServer() + TZ_MS).toISOString().slice(0, 10);
+const weekday = day => new Date(day + "T00:00:00Z").getUTCDay();
+const fmtDay = day => { try { return new Date(day + "T12:00:00Z").toLocaleDateString("ar-TN-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch (e) { return day; } };
+const fmtDayShort = day => { try { return new Date(day + "T12:00:00Z").toLocaleDateString("ar-TN-u-nu-latn", { day: "numeric", month: "short", timeZone: "UTC" }); } catch (e) { return day.slice(5); } };
+const N = n => (n === null || n === undefined || !Number.isFinite(n)) ? "—" : Math.round(n).toLocaleString("en");
+const pct = (a, b) => b > 0 ? (100 * a / b) : null;
+const P = (x, d = 0) => x === null || x === undefined || !Number.isFinite(x) ? "—" : x.toFixed(d) + "٪";
+function dur(sec) {
+  if (sec === null || sec === undefined || !Number.isFinite(sec)) return "—";
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return `${sec} ث`;
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (sec < 600) return s ? `${m} د ${s} ث` : `${m} د`;
+  if (sec < 3600) return `${Math.round(sec / 60)} د`;
+  const h = Math.floor(sec / 3600), mm = Math.round((sec % 3600) / 60);
+  return mm ? `${h} س ${mm} د` : `${h} س`;
+}
+const durMin = min => dur(min * 60);
+const nDays = n => n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const mean = a => a.length ? sum(a) / a.length : null;
+function quant(a, q) {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
+  return s[lo] + (s[hi] - s[lo]) * (i - lo);
+}
+const median = a => quant(a, 0.5);
+const arr = (x, n) => { const o = new Array(n).fill(0); if (x) for (let i = 0; i < n; i++) o[i] = Number(x[i]) || 0; return o; };
+const list = x => Array.isArray(x) ? x.map(Number) : (x && typeof x === "object") ? Object.keys(x).sort((a, b) => a - b).map(k => Number(x[k])) : [];
+function toast(msg, kind = "") { const t = $("toast"); t.textContent = msg; t.className = "toast show " + kind; clearTimeout(toast._t); toast._t = setTimeout(() => t.className = "toast", 3200); }
+
+// =====================================================================
+// تحليل يوم واحد من البيانات الخام (stats/raw/<يوم>)
+// =====================================================================
+function analyzeDay(day, raw) {
+  raw = raw || {};
+  const d0 = dayStart(day);
+  const evs = Object.values(raw.ev || {}).filter(e => e && typeof e.t === "number").sort((a, b) => a.t - b.t);
+  const hs = Object.values(raw.hs || {}).filter(e => e && typeof e.t === "number").sort((a, b) => a.t - b.t);
+  const upSet = new Set(Object.keys(raw.up || {}).map(k => Number(k.slice(0, 2)) * 60 + Number(k.slice(2, 4))).filter(m => m >= 0 && m < 1440));
+
+  // ---------- التذاكر ----------
+  const tickets = new Map();
+  const T = (sess, nu) => {
+    const k = sess + ":" + nu;
+    let x = tickets.get(k);
+    if (!x) { x = { sess, nu, n: ((nu % 1000) + 1000) % 1000, src: "paper", iss: null, issP: false, cal: null, calP: false, con: null, ahead: null, jump: false, svc: null }; tickets.set(k, x); }
+    return x;
+  };
+  let sess = 0, liU = null, caU = null, liBase = 0, caBase = 0, lastQ = null, lastQT = null;
+  const unwrap = (r, prev, which) => {
+    let base = which === "li" ? liBase : caBase, c = base + r;
+    if (prev !== null && c < prev - 500) { base += 1000; c += 1000; }
+    if (which === "li") liBase = base; else caBase = base;
+    return c;
+  };
+  const nearest = (r, ref) => { if (ref === null) return r; let c = ref - (ref % 1000) + r; if (c - ref > 500) c -= 1000; if (ref - c > 500) c += 1000; return c; };
+  const events = [];
+  const E = (t, sev, ic, text, small = "", cat = "sys") => events.push({ t, sev, ic, text, small, cat });
+  let recalls = 0, resets = 0;
+  const poList = [], boList = [], boots = [], fwSeen = [], errs = [];
+  let lastOta = {};
+
+  for (const e of evs) {
+    if (e.k === "q") {
+      if (typeof e.po === "boolean") poList.push({ t: e.t, v: e.po });
+      if (typeof e.bo === "boolean") boList.push({ t: e.t, v: e.bo });
+      const li = typeof e.li === "number" ? e.li : null;
+      const ca = typeof e.ca === "number" ? e.ca : (typeof e.ct === "number" ? e.ct : null);
+      if (li === null || ca === null) { lastQ = e; lastQT = e.t; continue; }
+      if (li === 0 && ca === 0) {
+        if (liU !== null && liU > 0) { resets++; sess++; E(e.t, "info", "🔄", "تصفير الطابور: بدأت الأرقام من جديد", "", "queue"); }
+        liBase = caBase = 0; liU = 0; caU = 0; lastQ = e; lastQT = e.t; continue;
+      }
+      const nLi = unwrap(li, liU, "li"), nCa = unwrap(ca, caU, "ca");
+      if (liU === null) {
+        // أول حالة في اليوم: ما صدر قبلها لا نعرف وقت صدوره
+        for (let u = nCa + 1; u <= nLi && u - nCa < 1000; u++) T(sess, u);
+        liU = nLi; caU = nCa; lastQ = e; lastQT = e.t; continue;
+      }
+      const precise = (k) => k === 1 || (lastQT !== null && e.t - lastQT <= PREC_MS);
+      if (nLi > liU && nLi - liU < 1000) {
+        const p = precise(nLi - liU);
+        for (let u = liU + 1; u <= nLi; u++) { const x = T(sess, u); if (x.iss === null) { x.iss = e.t; x.issP = p; x.ahead = u - caU - 1; } }
+      }
+      liU = Math.max(liU, nLi);
+      if (nCa > caU && nCa - caU < 1000) {
+        const k = nCa - caU, p = precise(k);
+        for (let u = caU + 1; u <= nCa; u++) {
+          const x = T(sess, u);
+          if (x.cal !== null) continue;
+          x.cal = e.t; x.calP = p;
+          if (u === nCa && e.ct === ca && e.cc > 0) x.con = e.cc;
+          if (u < nCa) x.jump = true;
+        }
+        caU = nCa;
+      } else if (lastQ && e.ct > 0 && (e.ct !== lastQ.ct || e.cc !== lastQ.cc)) {
+        recalls++;   // عُرض رقم دون أن يتقدّم الطابور: إعادة نداء
+      }
+      lastQ = e; lastQT = e.t;
+    } else if (e.k === "w") {
+      for (const n of (Array.isArray(e.n) ? e.n : Object.values(e.n || {}))) {
+        const u = nearest(Number(n), liU);
+        const x = T(sess, u);
+        x.src = "web"; x.iss = e.t; x.issP = true; x.ahead = caU !== null ? u - caU - 1 : null;
+      }
+    } else if (e.k === "r") {
+      boots.push({ t: e.t, src: "r" });
+    } else if (e.k === "st") {
+      fwSeen.push({ t: e.t, fw: e.fw, sys: e.sys });
+    } else if (e.k === "ota") {
+      const key = e.sys + "/" + e.w;
+      if (lastOta[key] === e.s) continue;
+      lastOta[key] = e.s;
+      const bad = ["failed", "rolled_back", "bad_name", "no_camera"].includes(e.s);
+      E(e.t, bad ? "crit" : e.s === "ok" ? "good" : "info", bad ? "⛔" : e.s === "ok" ? "✅" : "⬆️",
+        `${OTA_STATES[e.s] || e.s}: ${OTA_NAMES[e.w] || e.w}`, [e.f, e.e].filter(Boolean).join(" · "), "ota");
+    } else if (e.k === "err") {
+      errs.push(e);
+    }
+  }
+  const tk = [...tickets.values()].sort((a, b) => a.sess - b.sess || a.nu - b.nu);
+  for (const x of tk) if (x.src === "web" && x.jump && x.cal !== null) x.skipped = true;   // حجز تُجووز في قفزة: صاحبه لم يحضر
+
+  // ---------- مدة الخدمة لكل شبّاك ----------
+  const cons = {};
+  const byCon = {};
+  for (const x of tk) {
+    if (x.cal === null || x.skipped) continue;
+    const w = x.con || 0;
+    (cons[w] ||= { n: 0, s: [], first: null, last: null, pauseN: 0, pauseS: 0, short: 0 }).n++;
+    if (x.con && x.calP) (byCon[w] ||= []).push(x);
+  }
+  let short = 0;
+  for (const [w, calls] of Object.entries(byCon)) {
+    calls.sort((a, b) => a.cal - b.cal);
+    const c = cons[w];
+    c.first = calls[0].cal; c.last = calls[calls.length - 1].cal;
+    for (let i = 0; i + 1 < calls.length; i++) {
+      const a = calls[i], b = calls[i + 1], gap = (b.cal - a.cal) / 1000;
+      if (gap > PAUSE_S) {
+        // توقّف = غاب الشبّاك والناس ينتظرون (التالي صدرت تذكرته قبل نهاية الدقيقة الأولى من الفجوة)؛ وإلا فهو فراغ بلا زبائن
+        if (b.iss !== null && b.iss <= a.cal + 60000) { c.pauseN++; c.pauseS += gap; }
+        continue;
+      }
+      if (b.iss !== null && b.iss <= a.cal + 1000 && gap <= SVC_MAX_S) {
+        a.svc = gap; c.s.push(Math.round(gap));
+        if (gap < SHORT_S) { c.short++; short++; }
+      }
+    }
+  }
+
+  // ---------- الانتظار والساعات ----------
+  const waits = [], aheads = [], waitH = [], webWaits = [];
+  const hIss = new Array(24).fill(0), hCal = new Array(24).fill(0);
+  let issued = 0, web = 0, served = 0, notCalled = 0, skipped = 0, unknownIssue = 0;
+  let first = null, last = null;
+  const seen = t => { if (t === null) return; if (first === null || t < first) first = t; if (last === null || t > last) last = t; };
+  for (const x of tk) {
+    if (x.iss !== null && x.iss >= d0) { issued++; hIss[hourOf(x.iss)]++; if (x.src === "web") web++; seen(x.iss); }
+    if (x.iss === null && x.cal !== null) unknownIssue++;
+    if (x.skipped) { skipped++; continue; }
+    if (x.cal !== null) { served++; hCal[hourOf(x.cal)]++; seen(x.cal); }
+    if (x.iss !== null && x.cal === null) notCalled++;
+    if (x.iss !== null && x.cal !== null && x.issP && x.calP && x.cal >= x.iss) {
+      const w = Math.round((x.cal - x.iss) / 1000);
+      x.wait = w;
+      if (x.src === "paper") { waits.push(w); aheads.push(x.ahead !== null && x.ahead >= 0 ? x.ahead + 1 : -1); waitH.push(hourOf(x.iss)); }
+      else webWaits.push(w);
+    }
+  }
+
+  // ---------- التوفّر والانقطاعات ----------
+  const upMins = [...upSet].sort((a, b) => a - b);
+  const winA = first !== null ? Math.floor((first - d0) / 60000) : (upMins.length ? upMins[0] : null);
+  const winB = last !== null ? Math.floor((last - d0) / 60000) : (upMins.length ? upMins[upMins.length - 1] : null);
+  let winMin = 0, winUp = 0;
+  if (winA !== null && upMins.length) for (let m = winA; m <= winB; m++) { winMin++; if (upSet.has(m)) winUp++; }
+  const outages = [];
+  if (upMins.length) {
+    let runStart = null;
+    for (let m = upMins[0]; m <= upMins[upMins.length - 1] + 1; m++) {
+      if (!upSet.has(m) && m <= upMins[upMins.length - 1]) { if (runStart === null) runStart = m; }
+      else if (runStart !== null) {
+        if (m - runStart >= OUTAGE_MIN) outages.push({ a: runStart, b: m, min: m - runStart });
+        runStart = null;
+      }
+    }
+  }
+  let outMinWin = 0;
+  for (const o of outages) {
+    const a = Math.max(o.a, winA ?? o.a), b = Math.min(o.b, (winB ?? o.b) + 1);
+    if (b > a) outMinWin += b - a;
+    E(d0 + o.a * 60000, "crit", "📴", `انقطع النظام عن الإنترنت ${durMin(o.min)}`, `من ${hm(d0 + o.a * 60000)} إلى ${hm(d0 + o.b * 60000)} · لم يصل منه شيء في هذه المدّة`, "net");
+  }
+
+  // ---------- عيّنات الصحة: إعادات التشغيل والعدّادات ----------
+  const prevBySys = {};
+  const counters = {};
+  for (const k of Object.keys(COUNTERS)) counters[k] = 0;
+  const samples = [];
+  let heapMin = null, loopMax = null, fw = null;
+  const rssi = [];
+  for (const s of hs) {
+    const up = Number(s.uptime_s);
+    const p = prevBySys[s.sys || "?"];
+    const rebooted = p ? (Number.isFinite(up) && up < Number(p.uptime_s)) : (Number.isFinite(up) && s.t - up * 1000 >= d0);
+    if (Number.isFinite(up) && rebooted) boots.push({ t: s.t - up * 1000, src: "hs", fw: s.fw });
+    for (const k of Object.keys(COUNTERS)) {
+      if (typeof s[k] !== "number") continue;
+      let d = 0;
+      if (p && typeof p[k] === "number") d = rebooted ? s[k] : Math.max(0, s[k] - p[k]);
+      else if (!p && rebooted) d = s[k];
+      if (d > 0) {
+        counters[k] += d;
+        const when = rebooted && Number.isFinite(up) ? `منذ إقلاع الجهاز ${hm(s.t - up * 1000)} حتى ${hm(s.t)}` : `بين ${p ? hm(p.t) : "?"} و${hm(s.t)}`;
+        E(s.t, "warn", k === "wifi_disconnects" ? "📶" : "🔊", `${COUNTERS[k]}: ${N(d)}`, when, k === "wifi_disconnects" ? "net" : "audio");
+      }
+    }
+    if (typeof s.heap_min === "number") heapMin = heapMin === null ? s.heap_min : Math.min(heapMin, s.heap_min);
+    if (typeof s.loop_max_ms === "number") loopMax = loopMax === null ? s.loop_max_ms : Math.max(loopMax, s.loop_max_ms);
+    if (typeof s.wifi_rssi === "number" && s.wifi_rssi < 0) rssi.push(s.wifi_rssi);
+    if (typeof s.printer_online === "boolean") poList.push({ t: s.t, v: s.printer_online });
+    if (s.fw) fw = s.fw;
+    samples.push({ t: s.t, heap: s.heap_free, heapMin: s.heap_min, rssi: s.wifi_rssi });
+    prevBySys[s.sys || "?"] = s;
+  }
+  for (const f of fwSeen) fw = fw || f.fw;
+  // إعادات التشغيل: من قراءة الطابور عند الإقلاع ومن هبوط مدة التشغيل، تُدمج إن تقاربت (3 دقائق)
+  boots.sort((a, b) => a.t - b.t);
+  const reboots = [];
+  for (const b of boots) {
+    if (b.t < d0) continue;
+    const lastB = reboots[reboots.length - 1];
+    if (lastB && b.t - lastB.t < 180000) { if (b.fw) lastB.fw = b.fw; continue; }
+    reboots.push({ t: b.t, fw: b.fw || null });
+  }
+  // أول إقلاع في اليوم قبل بدء العمل = تشغيل الجهاز صباحاً، لا عطل
+  if (reboots.length && (first === null || reboots[0].t <= first)) reboots[0].cold = true;
+  for (const r of reboots) {
+    const f = fwSeen.find(x => x.t >= r.t - 60000 && x.t <= r.t + 600000);
+    const v = r.fw || f?.fw || "";
+    if (r.cold) E(r.t, "info", "⏻", "تشغيل الجهاز في بداية اليوم", v ? `النسخة ${v}` : "", "sys");
+    else E(r.t, "warn", "🔁", "أُعيد تشغيل الجهاز أثناء العمل", v ? `يعمل بعدها بالنسخة ${v}` : "", "sys");
+  }
+  const restarts = reboots.filter(r => !r.cold);
+  // تغيّر النسخة
+  let lastFw = null;
+  for (const f of fwSeen) { if (lastFw && f.fw !== lastFw) E(f.t, "info", "🧩", `تغيّرت النسخة العاملة إلى ${f.fw}`, `كانت ${lastFw}`, "ota"); lastFw = f.fw; }
+
+  // ---------- الطابعة والحجز ----------
+  poList.sort((a, b) => a.t - b.t);
+  const prnOff = [];
+  let cur = null, offAt = null;
+  for (const p of poList) {
+    if (p.v === cur) continue;
+    if (p.v === false) offAt = p.t;
+    else if (cur === false && offAt !== null) { prnOff.push({ a: offAt, b: p.t }); offAt = null; }
+    cur = p.v;
+  }
+  if (cur === false && offAt !== null) prnOff.push({ a: offAt, b: null });
+  let prnOffMin = 0;
+  const wA = winA !== null ? d0 + winA * 60000 : null, wB = winB !== null ? d0 + (winB + 1) * 60000 : null;
+  for (const o of prnOff) {
+    const end = o.b ?? Math.min(nowServer(), d0 + 86400000);
+    if (wA !== null) { const a = Math.max(o.a, wA), b = Math.min(end, wB); if (b > a) prnOffMin += (b - a) / 60000; }
+    E(o.a, "crit", "🖨️", o.b ? `انقطعت الطابعة ${dur((o.b - o.a) / 1000)}` : "انقطعت الطابعة (ولم تعد بعد)", o.b ? `من ${hm(o.a)} إلى ${hm(o.b)}` : `منذ ${hm(o.a)}`, "printer");
+  }
+  let bcur = null;
+  for (const b of boList) {
+    if (b.v === bcur) continue;
+    if (bcur !== null) E(b.t, b.v ? "good" : "warn", "🌐", b.v ? "فُتح الحجز عبر الموقع" : "أُغلق الحجز عبر الموقع", b.v ? "" : "يُغلق حين تطول غيبة الطابعة", "printer");
+    bcur = b.v;
+  }
+  // ---------- أخطاء البوابة: تُجمع المتقاربة ----------
+  let gi = 0;
+  while (gi < errs.length) {
+    let j = gi;
+    while (j + 1 < errs.length && errs[j + 1].t - errs[j].t < 120000) j++;
+    const g = errs.slice(gi, j + 1);
+    const codes = [...new Set(g.map(x => x.s ? "HTTP " + x.s : (x.why || "مهلة")))].join("، ");
+    E(g[0].t, "warn", "☁️", g.length === 1 ? "تعذّر طلب من الجهاز إلى Firebase" : `تعذّرت ${g.length} طلبات من الجهاز إلى Firebase`, `${codes} · ${[...new Set(g.map(x => x.p))].slice(0, 3).join("، ")}`, "net");
+    gi = j + 1;
+  }
+  if (heapMin !== null && heapMin < 25000) E(hs.find(s => s.heap_min === heapMin)?.t || d0, "warn", "🧠", `انخفضت الذاكرة الحرّة إلى ${N(heapMin)} بايت`, "انخفاض شديد قد يسبق إعادة تشغيل", "sys");
+  const rssiAvg = mean(rssi);
+  if (rssiAvg !== null && rssiAvg < -78) E(hs[0].t, "warn", "📶", `إشارة WiFi ضعيفة طوال اليوم (متوسطها ${Math.round(rssiAvg)} dBm)`, "الأحسن أن تكون أقوى من ‎-70‎", "net");
+  events.sort((a, b) => a.t - b.t);
+
+  const summary = {
+    v: SUM_V, day, issued, web, served, notCalled, skipped, unknownIssue, recalls, resets, short,
+    waits, aheads, waitH, webWaits,
+    cons: Object.fromEntries(Object.entries(cons).map(([w, c]) => [w, { n: c.n, s: c.s, first: c.first, last: c.last, pauseN: c.pauseN, pauseS: Math.round(c.pauseS), short: c.short }])),
+    hIss, hCal, first, last,
+    h: {
+      samples: hs.length, upMin: upSet.size, winMin, winUp, outN: outages.length, outMin: sum(outages.map(o => o.min)), outMinWin,
+      reboots: restarts.length, prnOffN: prnOff.length, prnOffMin: Math.round(prnOffMin), gwErr: errs.length,
+      otaFail: events.filter(e => e.cat === "ota" && e.sev === "crit").length, counters, heapMin, loopMax,
+      rssiAvg: rssiAvg === null ? null : Math.round(rssiAvg * 10) / 10, rssiMin: rssi.length ? Math.min(...rssi) : null, fw,
+    },
+    hasData: evs.length > 0 || hs.length > 0 || upSet.size > 0,
+  };
+  return { day, d0, summary, tickets: tk, events, upSet, upMins, outages, prnOff, reboots: restarts, samples, winA, winB };
+}
+
+// ملخّص محفوظ في Firebase => بنية سليمة (Firebase يحذف المصفوفات الفارغة ويحوّل بعضها كائنات)
+function normSummary(s) {
+  if (!s || typeof s !== "object") return null;
+  const h = s.h || {};
+  const cons = {};
+  for (const [w, c] of Object.entries(s.cons || {})) if (c && typeof c === "object") cons[w] = { n: Number(c.n) || 0, s: list(c.s), first: c.first ?? null, last: c.last ?? null, pauseN: Number(c.pauseN) || 0, pauseS: Number(c.pauseS) || 0, short: Number(c.short) || 0 };
+  const counters = {}; for (const k of Object.keys(COUNTERS)) counters[k] = Number(h.counters?.[k]) || 0;
+  return {
+    ...s, waits: list(s.waits), aheads: list(s.aheads), waitH: list(s.waitH), webWaits: list(s.webWaits), cons,
+    hIss: arr(s.hIss, 24), hCal: arr(s.hCal, 24), first: s.first ?? null, last: s.last ?? null,
+    h: { ...h, counters, heapMin: h.heapMin ?? null, loopMax: h.loopMax ?? null, rssiAvg: h.rssiAvg ?? null, rssiMin: h.rssiMin ?? null },
+  };
+}
+
+// =====================================================================
+// تجميع عدّة أيام
+// =====================================================================
+function aggregate(sums) {
+  const A = { days: sums.length, active: 0, issued: 0, web: 0, served: 0, notCalled: 0, skipped: 0, unknownIssue: 0, recalls: 0, short: 0,
+    waits: [], aheads: [], waitH: [], webWaits: [], cons: {}, hIss: new Array(24).fill(0), hCal: new Array(24).fill(0),
+    heat: Array.from({ length: 7 }, () => new Array(24).fill(0)), heatDays: new Array(7).fill(0),
+    h: { samples: 0, upMin: 0, winMin: 0, winUp: 0, outN: 0, outMin: 0, outMinWin: 0, reboots: 0, prnOffN: 0, prnOffMin: 0, gwErr: 0, otaFail: 0,
+         counters: Object.fromEntries(Object.keys(COUNTERS).map(k => [k, 0])), heapMin: null, loopMax: null, rssiW: 0, rssiN: 0, rssiMin: null, fw: null },
+    rows: [] };
+  for (const s of sums) {
+    if (!s) continue;
+    const active = s.issued + s.served > 0;
+    if (active) { A.active++; const wd = weekday(s.day); A.heatDays[wd]++; for (let h = 0; h < 24; h++) A.heat[wd][h] += s.hIss[h]; }
+    for (const k of ["issued", "web", "served", "notCalled", "skipped", "unknownIssue", "recalls", "short"]) A[k] += s[k] || 0;
+    A.waits.push(...s.waits); A.aheads.push(...s.aheads); A.waitH.push(...s.waitH); A.webWaits.push(...s.webWaits);
+    for (let h = 0; h < 24; h++) { A.hIss[h] += s.hIss[h]; A.hCal[h] += s.hCal[h]; }
+    for (const [w, c] of Object.entries(s.cons)) {
+      const a = (A.cons[w] ||= { n: 0, s: [], pauseN: 0, pauseS: 0, short: 0, activeS: 0, days: 0 });
+      a.n += c.n; a.s.push(...c.s); a.pauseN += c.pauseN; a.pauseS += c.pauseS; a.short += c.short;
+      if (c.first && c.last) { a.activeS += Math.max(0, (c.last - c.first) / 1000 - c.pauseS); a.days++; }
+      if (sums.length === 1) { a.first = c.first; a.last = c.last; }
+    }
+    const h = s.h, H = A.h;
+    for (const k of ["samples", "upMin", "winMin", "winUp", "outN", "outMin", "outMinWin", "reboots", "prnOffN", "prnOffMin", "gwErr", "otaFail"]) H[k] += Number(h[k]) || 0;
+    for (const k of Object.keys(COUNTERS)) H.counters[k] += h.counters[k] || 0;
+    if (h.heapMin !== null) H.heapMin = H.heapMin === null ? h.heapMin : Math.min(H.heapMin, h.heapMin);
+    if (h.loopMax !== null) H.loopMax = H.loopMax === null ? h.loopMax : Math.max(H.loopMax, h.loopMax);
+    if (h.rssiAvg !== null && h.samples) { H.rssiW += h.rssiAvg * h.samples; H.rssiN += h.samples; }
+    if (h.rssiMin !== null) H.rssiMin = H.rssiMin === null ? h.rssiMin : Math.min(H.rssiMin, h.rssiMin);
+    if (h.fw) H.fw = h.fw;
+    A.rows.push(s);
+  }
+  A.h.rssiAvg = A.h.rssiN ? A.h.rssiW / A.h.rssiN : null;
+  A.avail = A.h.winMin ? 100 * A.h.winUp / A.h.winMin : null;
+  A.svcs = Object.values(A.cons).flatMap(c => c.s);
+  A.model = buildModel(A);
+  return A;
+}
+
+// نموذج التقدير: الانتظار ≈ (عدد من قبلك + 1) × ثوانٍ للشخص، بأقل مربّعات تمرّ بالأصل
+function buildModel(A) {
+  const fit = (idx) => {
+    let sxy = 0, sxx = 0, n = 0;
+    for (const i of idx) { const x = A.aheads[i], y = A.waits[i]; if (x >= 1) { sxy += x * y; sxx += x * x; n++; } }
+    if (n < 5 || !sxx) return null;
+    const s = sxy / sxx;
+    const errs = idx.filter(i => A.aheads[i] >= 1).map(i => Math.abs(A.waits[i] - s * A.aheads[i]));
+    return { s, n, mae: mean(errs), within5: pct(errs.filter(e => e <= 300).length, errs.length) };
+  };
+  const all = fit(A.waits.map((_, i) => i));
+  const byHour = [];
+  for (let h = 0; h < 24; h++) { const f = fit(A.waitH.map((x, i) => x === h ? i : -1).filter(i => i >= 0)); if (f) byHour.push({ h, ...f }); }
+  // للمقارنة: الطريقة البسيطة = متوسط مدة الخدمة ÷ عدد الشبابيك العاملة
+  return { all, byHour };
+}
+
+// =====================================================================
+// الرسوم (SVG)
+// =====================================================================
+const W = 720;
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+function barTop(x, y, w, h, r = 4) {
+  if (h <= 0) return "";
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function legend(items) { return `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join("")}</div>`; }
+// أعمدة مجمّعة: labels[], series[{name,color,values}], tip(i) نص التلميح
+function barChart({ labels, series, height = 210, yFmt = N, tip, showEvery = 1 }) {
+  const padL = 40, padR = 8, padT = 10, padB = 24, ih = height - padT - padB, iw = W - padL - padR;
+  const max = niceMax(Math.max(0, ...series.flatMap(s => s.values.filter(Number.isFinite))));
+  const n = labels.length, band = iw / Math.max(1, n), gap = 2;
+  const bw = Math.max(2, Math.min(28, (band * 0.72 - gap * (series.length - 1)) / series.length));
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const y = padT + ih - ih * k / 4;
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${k ? "var(--grid)" : "var(--axis)"}" stroke-width="1"/>`;
+    g += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">${esc(yFmt(max * k / 4))}</text>`;
+  }
+  labels.forEach((lab, i) => {
+    const cx = padL + band * i + band / 2, groupW = bw * series.length + gap * (series.length - 1);
+    series.forEach((s, j) => {
+      const v = s.values[i]; if (!Number.isFinite(v) || v <= 0) return;
+      const h = ih * v / max, x = cx - groupW / 2 + j * (bw + gap);
+      g += `<path d="${barTop(x, padT + ih - h, bw, h)}" fill="${s.color}"/>`;
+    });
+    if (i % showEvery === 0) g += `<text x="${cx}" y="${height - 6}" text-anchor="middle">${esc(lab)}</text>`;
+    if (tip) g += `<rect class="hit" x="${padL + band * i}" y="${padT}" width="${band}" height="${ih}" data-tip="${esc(tip(i))}"/>`;
+  });
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${height}" role="img">${g}</svg></div>`;
+}
+// خط زمني: xs بالمللي ثانية
+function lineChart({ xs, series, height = 180, yFmt = N, x0, x1, tip, yMin = null }) {
+  const padL = 52, padR = 10, padT = 10, padB = 24, ih = height - padT - padB, iw = W - padL - padR;
+  const vals = series.flatMap(s => s.values.filter(Number.isFinite));
+  if (!vals.length) return '<div class="empty">لا عيّنات.</div>';
+  let lo = yMin !== null ? yMin : Math.min(...vals), hi = Math.max(...vals);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const span = hi - lo; lo -= span * 0.08; hi += span * 0.08;
+  const X = t => padL + iw * (t - x0) / Math.max(1, x1 - x0), Y = v => padT + ih - ih * (v - lo) / (hi - lo);
+  let g = "";
+  for (let k = 0; k <= 3; k++) {
+    const v = lo + (hi - lo) * k / 3, y = Y(v);
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
+    g += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end">${esc(yFmt(v))}</text>`;
+  }
+  for (let h = Math.ceil((x0 + TZ_MS) / 3600000); h * 3600000 - TZ_MS <= x1; h += 2) {
+    const t = h * 3600000 - TZ_MS;
+    g += `<text x="${X(t)}" y="${height - 6}" text-anchor="middle">${hm(t)}</text>`;
+  }
+  for (const s of series) {
+    let d = "", pen = false;
+    xs.forEach((t, i) => { const v = s.values[i]; if (!Number.isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  xs.forEach((t, i) => {
+    for (const s of series) { const v = s.values[i]; if (Number.isFinite(v)) g += `<circle cx="${X(t)}" cy="${Y(v)}" r="3" fill="${s.color}" stroke="#fff" stroke-width="1.5"/>`; }
+    const v0 = series[0].values[i];
+    if (tip) g += `<circle class="hit" cx="${X(t)}" cy="${Number.isFinite(v0) ? Y(v0) : padT + ih / 2}" r="9" data-tip="${esc(tip(i))}"/>`;
+  });
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${height}" role="img">${g}</svg></div>`;
+}
+// شريط اليوم: اتصال الجهاز والطابعة دقيقةً بدقيقة
+function timeline(D) {
+  const height = 92, padL = 70, padR = 10, iw = W - padL - padR, rowH = 18;
+  const a = Math.min(D.upMins[0] ?? 480, D.winA ?? 480, 480), b = Math.max(D.upMins[D.upMins.length - 1] ?? 1020, D.winB ?? 1020, 1020);
+  const A0 = Math.floor(a / 60) * 60, B0 = Math.ceil((b + 1) / 60) * 60;
+  const X = m => padL + iw * (m - A0) / (B0 - A0);
+  const today = D.day === todayKey(), nowMin = Math.floor((nowServer() - D.d0) / 60000);
+  let g = `<text x="${padL - 8}" y="${16 + 13}" text-anchor="end">الجهاز</text><text x="${padL - 8}" y="${44 + 13}" text-anchor="end">الطابعة</text>`;
+  // الجهاز: أخضر متصل، أحمر انقطاع، رمادي خارج ساعات العمل أو بلا بيانات
+  const firstUp = D.upMins[0], lastUp = D.upMins[D.upMins.length - 1];
+  let m = A0;
+  while (m < B0) {
+    let st;
+    if (today && m > nowMin) st = "none";
+    else if (D.upSet.has(m)) st = "up";
+    else if (firstUp !== undefined && m > firstUp && m < lastUp) st = "down";
+    else st = "none";
+    let e = m + 1;
+    while (e < B0) {
+      let s2;
+      if (today && e > nowMin) s2 = "none"; else if (D.upSet.has(e)) s2 = "up"; else if (firstUp !== undefined && e > firstUp && e < lastUp) s2 = "down"; else s2 = "none";
+      if (s2 !== st) break; e++;
+    }
+    const col = st === "up" ? "var(--st-good)" : st === "down" ? "var(--st-crit)" : "var(--st-none)";
+    const label = st === "up" ? "متصل" : st === "down" ? "لا اتصال" : "لا بيانات / خارج التشغيل";
+    g += `<rect x="${X(m)}" y="16" width="${Math.max(0.6, X(e) - X(m))}" height="${rowH}" fill="${col}" data-tip="${esc(`الجهاز: ${label}\n${hm(D.d0 + m * 60000)} – ${hm(D.d0 + e * 60000)}`)}"/>`;
+    m = e;
+  }
+  // الطابعة
+  if (firstUp !== undefined) {
+    const s0 = firstUp, s1 = today ? Math.min(nowMin, lastUp) : lastUp;
+    g += `<rect x="${X(s0)}" y="44" width="${Math.max(0.6, X(s1 + 1) - X(s0))}" height="${rowH}" fill="var(--st-good)" data-tip="الطابعة متصلة"/>`;
+    for (const o of D.prnOff) {
+      const ma = Math.max(A0, (o.a - D.d0) / 60000), mb = Math.min(B0, ((o.b ?? Math.min(nowServer(), D.d0 + 86400000)) - D.d0) / 60000);
+      if (mb > ma) g += `<rect x="${X(ma)}" y="44" width="${Math.max(1.5, X(mb) - X(ma))}" height="${rowH}" fill="var(--st-crit)" data-tip="${esc(`الطابعة منقطعة\n${hm(o.a)} – ${o.b ? hm(o.b) : "لم تعد"}`)}"/>`;
+    }
+  }
+  for (const r of D.reboots) {
+    const x = X((r.t - D.d0) / 60000);
+    g += `<path d="M${x - 5},6 L${x + 5},6 L${x},14 Z" fill="var(--st-warn)" stroke="#92400e" stroke-width="1" data-tip="${esc(`إعادة تشغيل ${hm(r.t)}`)}"/>`;
+  }
+  for (let h = A0 / 60; h <= B0 / 60; h++) {
+    const x = X(h * 60);
+    g += `<line x1="${x}" x2="${x}" y1="66" y2="70" stroke="var(--axis)"/>`;
+    if ((h - A0 / 60) % (B0 - A0 > 900 ? 2 : 1) === 0) g += `<text x="${x}" y="84" text-anchor="middle">${String(h).padStart(2, "0")}:00</text>`;
+  }
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${height}" role="img">${g}</svg></div>`;
+}
+// خريطة حرارية: أيام الأسبوع × الساعات
+function heatmap(A, hours) {
+  const rows = [1, 2, 3, 4, 5, 6, 0].filter(d => A.heatDays[d] > 0);
+  if (!rows.length) return '<div class="empty">لا بيانات كافية.</div>';
+  const padL = 70, padT = 6, cw = (W - padL - 6) / hours.length, ch = 26, height = padT + rows.length * ch + 22;
+  const vals = rows.flatMap(d => hours.map(h => A.heat[d][h] / A.heatDays[d]));
+  const max = Math.max(1, ...vals);
+  const ramp = ["#f1f5fb", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
+  let g = "";
+  rows.forEach((d, r) => {
+    g += `<text x="${padL - 8}" y="${padT + r * ch + 17}" text-anchor="end">${WEEKDAYS[d]}</text>`;
+    hours.forEach((h, c) => {
+      const v = A.heat[d][h] / A.heatDays[d], idx = v <= 0 ? 0 : Math.min(ramp.length - 1, 1 + Math.floor((ramp.length - 1) * v / max * 0.999));
+      g += `<rect x="${padL + c * cw + 1}" y="${padT + r * ch + 1}" width="${cw - 2}" height="${ch - 2}" rx="4" fill="${ramp[idx]}" data-tip="${esc(`${WEEKDAYS[d]} ${String(h).padStart(2, "0")}:00\nمتوسط التذاكر: ${v.toFixed(1)} (من ${A.heatDays[d]} يوماً)`)}"/>`;
+    });
+  });
+  hours.forEach((h, c) => { g += `<text x="${padL + c * cw + cw / 2}" y="${height - 6}" text-anchor="middle">${h}</text>`; });
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${height}" role="img">${g}</svg></div>` +
+    `<div class="legend" style="margin-top:6px"><span>أقلّ</span>${ramp.slice(1).map(c => `<i style="background:${c};margin:0"></i>`).join("")}<span>أكثر</span></div>`;
+}
+// التلميح
+const tipEl = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest?.("[data-tip]");
+  if (!t) { tipEl.classList.remove("on"); return; }
+  tipEl.textContent = t.getAttribute("data-tip");
+  tipEl.classList.add("on");
+  const r = tipEl.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+});
+
+// =====================================================================
+// العرض
+// =====================================================================
+function kpi(k, v, n = "", st = "") { return `<div class="kpi ${st ? "st-" + st : ""}"><div class="k">${k}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
+function badge(st, text) { const ic = st === "good" ? "✓" : st === "warn" ? "!" : "✕"; return `<span class="badge ${st}">${ic} ${esc(text)}</span>`; }
+const stAvail = a => a === null ? "" : a >= 99 ? "good" : a >= 95 ? "warn" : "crit";
+const stCount = (n, w, c) => n <= w ? "good" : n <= c ? "warn" : "crit";
+const hourRange = A => {
+  let a = 23, b = 0;
+  for (let h = 0; h < 24; h++) if (A.hIss[h] || A.hCal[h]) { a = Math.min(a, h); b = Math.max(b, h); }
+  if (a > b) { a = 8; b = 17; }
+  const out = []; for (let h = a; h <= b; h++) out.push(h); return out;
+};
+
+let view = null;   // { from, to, preset, A, D (يوم واحد) }
+let evSel = "all"; // تصنيف سجلّ الأحداث المختار
+function render() {
+  const { from, to, A, D } = view;
+  const single = from === to;
+  const out = [];
+  const pTitle = single ? fmtDay(from) : `من ${fmtDay(from)} إلى ${fmtDay(to)}`;
+  $("printHead").textContent = `تقرير نظام الطابور — ${pTitle}`;
+  if (!A.rows.some(r => r.hasData !== false && (r.issued || r.served || r.h.samples || r.h.upMin))) {
+    out.push(`<div class="card"><div class="empty">لا بيانات مسجّلة في هذه الفترة.</div>
+      <div class="notice info">تُجمع البيانات منذ نشر الـ Worker الجديد ([27] STATS) وقواعد Firebase الجديدة (stats). إن نشرتهما وما زالت الصفحة فارغة فانتظر أول تذكرة أو أول نبضة من الجهاز.</div></div>`);
+    $("out").innerHTML = out.join(""); return;
+  }
+  const waitsAll = A.waits, med = median(waitsAll), p90 = quant(waitsAll, 0.9), avgW = mean(waitsAll);
+  const slaPct = pct(waitsAll.filter(w => w <= SLA_MIN * 60).length, waitsAll.length);
+  const svcMean = mean(A.svcs), svcMed = median(A.svcs);
+  const daysTxt = single ? "" : ` · ${A.active} يوم عمل`;
+
+  // ---------- 1. الملخّص ----------
+  out.push(`<div class="sec-title">👥 أداء الخدمة</div>`);
+  out.push(`<div class="card"><h3>الملخّص${single ? "" : " للفترة"}</h3><div class="sub">${esc(pTitle)}${daysTxt}. الانتظار = من طباعة التذكرة الورقية إلى المناداة عليها.</div>
+    <div class="kpis">
+      ${kpi("التذاكر الصادرة", N(A.issued), `${N(A.issued - A.web)} ورقية · ${N(A.web)} حجز عن بُعد${single ? "" : ` · ${A.active ? N(A.issued / A.active) : "—"} في اليوم`}`)}
+      ${kpi("الزبائن الذين نودي عليهم", N(A.served), A.notCalled ? `${N(A.notCalled)} تذكرة لم يُنادَ عليها` : "نودي على كل التذاكر")}
+      ${kpi("متوسط الانتظار", dur(avgW), `الوسيط (نصف الزبائن أقل منه): ${dur(med)}`)}
+      ${kpi("9 من كل 10 انتظروا أقل من", dur(p90), `أطول انتظار: ${dur(waitsAll.length ? Math.max(...waitsAll) : null)}`)}
+      ${kpi(`خُدموا في أقل من ${SLA_MIN} دقيقة`, P(slaPct), `${N(waitsAll.filter(w => w <= SLA_MIN * 60).length)} من ${N(waitsAll.length)} تذكرة ورقية`, slaPct === null ? "" : slaPct >= 80 ? "good" : slaPct >= 60 ? "warn" : "crit")}
+      ${kpi("متوسط مدة الخدمة", dur(svcMean), `للزبون الواحد أمام الشبّاك · الوسيط ${dur(svcMed)}`)}
+      ${single && A.rows[0].first ? kpi("بداية العمل ونهايته", `${hm(A.rows[0].first)} <small>–</small> ${hm(A.rows[0].last)}`, "أول تذكرة أو نداء وآخرهما") : kpi("شبابيك عملت", N(Object.keys(A.cons).filter(w => w !== "0").length), "")}
+      ${kpi("نداءات قصيرة جداً", N(A.short), `تلاها نداء آخر قبل ${SHORT_S} ثانية: صاحبها غائب على الأرجح`)}
+    </div>
+    <div class="no-print" style="margin-top:10px"><span class="setting">حدّ الخدمة المقبول: <input type="number" id="slaIn" min="1" max="180" value="${SLA_MIN}"> دقيقة</span></div>
+  </div>`);
+
+  // ---------- 2. حركة الطابور ----------
+  const hours = hourRange(A);
+  const hl = h => `${String(h).padStart(2, "0")}`;
+  const divider = single ? 1 : Math.max(1, A.active);
+  const issH = hours.map(h => A.hIss[h] / divider), calH = hours.map(h => A.hCal[h] / divider);
+  const waitByHour = hours.map(h => { const w = A.waits.filter((_, i) => A.waitH[i] === h); return w.length ? mean(w) / 60 : NaN; });
+  out.push(`<div class="grid2">
+    <div class="card"><h3>📈 الحركة حسب الساعة</h3><div class="sub">${single ? "عدد التذاكر في كل ساعة" : "متوسط التذاكر في كل ساعة ليوم العمل"}: الصادرة والمنادى عليها.</div>
+      ${legend([["var(--s1)", "صدرت"], ["var(--s2)", "نودي عليها"]])}
+      ${barChart({ labels: hours.map(hl), series: [{ name: "صدرت", color: "var(--s1)", values: issH }, { name: "نودي", color: "var(--s2)", values: calH }],
+        yFmt: v => single ? N(v) : (Math.round(v * 10) / 10).toString(),
+        tip: i => `${hl(hours[i])}:00 – ${hl(hours[i] + 1)}:00\nصدرت: ${single ? N(issH[i]) : issH[i].toFixed(1)}\nنودي عليها: ${single ? N(calH[i]) : calH[i].toFixed(1)}` })}
+    </div>
+    <div class="card"><h3>⏱️ الانتظار حسب ساعة الوصول</h3><div class="sub">متوسط انتظار من أخذ تذكرته في تلك الساعة (بالدقائق).</div>
+      ${legend([["var(--s1)", "متوسط الانتظار"]])}
+      ${barChart({ labels: hours.map(hl), series: [{ name: "الانتظار", color: "var(--s1)", values: waitByHour }], yFmt: v => Math.round(v) + " د",
+        tip: i => `${hl(hours[i])}:00 – ${hl(hours[i] + 1)}:00\nمتوسط الانتظار: ${Number.isFinite(waitByHour[i]) ? dur(waitByHour[i] * 60) : "لا بيانات"}\n(${A.waits.filter((_, k) => A.waitH[k] === hours[i]).length} تذكرة)` })}
+    </div>
+  </div><div class="gap"></div>`);
+  const peak = hours.reduce((b, h) => A.hIss[h] > A.hIss[b] ? h : b, hours[0]);
+
+  // ---------- 3. توزيع الانتظار ----------
+  const buckets = [[0, 5], [5, 10], [10, 15], [15, 20], [20, 30], [30, 45], [45, 60], [60, 1e9]];
+  const bl = buckets.map(([a, b]) => b > 1e8 ? `+${a}` : `${a}–${b}`);
+  const bv = buckets.map(([a, b]) => waitsAll.filter(w => w >= a * 60 && w < b * 60).length);
+  out.push(`<div class="grid2">
+    <div class="card"><h3>📊 توزيع مدّة الانتظار</h3><div class="sub">كم زبوناً انتظر في كل مدّة (بالدقائق). ساعة الذروة: ${hl(peak)}:00.</div>
+      ${legend([["var(--s1)", "عدد الزبائن"]])}
+      ${barChart({ labels: bl, series: [{ name: "زبائن", color: "var(--s1)", values: bv }], tip: i => `${bl[i]} دقيقة: ${N(bv[i])} زبون (${P(pct(bv[i], waitsAll.length))})` })}
+    </div>
+    <div class="card"><h3>🌐 الحجز عن بُعد</h3><div class="sub">تذاكر الموقع مقارنةً بالورقية.</div>
+      <div class="kpis">
+        ${kpi("حصّة الحجز عن بُعد", P(pct(A.web, A.issued)), `${N(A.web)} من ${N(A.issued)}`)}
+        ${kpi("من الحجز إلى النداء", dur(mean(A.webWaits)), "متوسط، ينتظرونه خارج المكتب")}
+        ${kpi("حجوزات تُجووزت", N(A.skipped), "نودي ما بعدها دون حضور صاحبها")}
+        ${kpi("إعادة نداء", N(A.recalls), "رقم عُرض من جديد دون تقدّم الطابور")}
+      </div>
+    </div>
+  </div><div class="gap"></div>`);
+
+  // ---------- 4. الشبابيك ----------
+  const consRows = Object.entries(A.cons).filter(([w]) => w !== "0").sort((a, b) => Number(a[0]) - Number(b[0]));
+  const unknownCon = A.cons["0"]?.n || 0;
+  const maxN = Math.max(1, ...consRows.map(([, c]) => c.n));
+  out.push(`<div class="card"><h3>🪟 أداء الشبابيك</h3><div class="sub">مدّة الخدمة = من نداء الزبون إلى النداء التالي على الشبّاك نفسه، حين كان في الطابور من ينتظر (تُستبعد فترات الفراغ والتوقفات الأطول من ${PAUSE_S / 60} دقيقة).</div>
+    ${consRows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>الشبّاك</th><th>زبائن</th><th>الحصّة</th><th>متوسط الخدمة</th><th>الوسيط</th><th>زبائن في الساعة</th><th title="غاب الشبّاك أكثر من ${PAUSE_S / 60} دقيقة والناس ينتظرون">توقّف والناس تنتظر</th><th>نداءات قصيرة</th>${single ? "<th>أول نداء</th><th>آخر نداء</th>" : ""}</tr></thead><tbody>
+    ${consRows.map(([w, c]) => {
+      const perHour = c.activeS > 600 ? c.n / (c.activeS / 3600) : null;
+      return `<tr><td><b>الشبّاك ${esc(w)}</b></td><td class="num">${N(c.n)}</td>
+        <td><div style="display:flex;align-items:center;gap:6px"><div class="bar-in" style="flex:1"><div style="width:${100 * c.n / maxN}%"></div></div><span style="font-size:12px;color:var(--muted)">${P(pct(c.n, A.served))}</span></div></td>
+        <td class="num">${dur(mean(c.s))}</td><td class="num">${dur(median(c.s))}</td><td class="num">${perHour ? perHour.toFixed(1) : "—"}</td>
+        <td class="num">${c.pauseN ? `${N(c.pauseN)} (${dur(c.pauseS)})` : "—"}</td><td class="num">${N(c.short)}</td>
+        ${single ? `<td class="num">${c.first ? hm(c.first) : "—"}</td><td class="num">${c.last ? hm(c.last) : "—"}</td>` : ""}</tr>`;
+    }).join("")}</tbody></table></div>` : '<div class="empty">لا نداءات معروفة الشبّاك.</div>'}
+    ${unknownCon ? `<div class="notice info">${N(unknownCon)} نداء لم يُعرف شبّاكه (تتابعت النداءات أسرع من تسجيلها، أو بعد انقطاع)، فهي في المجموع دون الجدول.</div>` : ""}
+  </div>`);
+
+  // ---------- 5. التقدير للطابعة ----------
+  const M = A.model;
+  out.push(`<div class="card"><h3>🔮 تقدير وقت الانتظار عند طباعة التذكرة</h3>
+    <div class="sub">من الانتظار الفعلي لكل زبون وعدد من كانوا أمامه لحظة أخذ تذكرته. كلما طالت الفترة المختارة كان التقدير أوثق (اختر «آخر 30 يوماً»).</div>
+    ${M.all ? `<div class="formula">الانتظار المتوقّع ≈ (عدد من قبلك + 1) × <b>${dur(M.all.s)}</b></div>
+      <div class="kpis" style="margin-top:12px">
+        ${kpi("ثوانٍ لكل شخص في الطابور", N(M.all.s), `من ${N(M.all.n)} تذكرة`)}
+        ${kpi("متوسط خطأ التقدير", dur(M.all.mae), "الفرق بين المتوقّع والفعلي")}
+        ${kpi("تقديرات أصابت بفارق ≤ 5 دقائق", P(M.all.within5), "", M.all.within5 >= 70 ? "good" : M.all.within5 >= 50 ? "warn" : "crit")}
+        ${kpi("مثال: 10 قبلك", dur(M.all.s * 11), `و20 قبلك: ${dur(M.all.s * 21)}`)}
+      </div>
+      ${M.byHour.length > 1 ? `<details style="margin-top:14px"><summary>التقدير حسب الساعة (الطابور أسرع في بعض الساعات)</summary>
+        <div class="tbl-wrap"><table class="t"><thead><tr><th>الساعة</th><th>ثوانٍ لكل شخص</th><th>10 قبلك</th><th>متوسط الخطأ</th><th>عيّنات</th></tr></thead><tbody>
+        ${M.byHour.map(r => `<tr><td>${hl(r.h)}:00</td><td class="num">${N(r.s)}</td><td class="num">${dur(r.s * 11)}</td><td class="num">${dur(r.mae)}</td><td class="num">${N(r.n)}</td></tr>`).join("")}
+        </tbody></table></div></details>` : ""}
+      <details style="margin-top:10px"><summary>القيم الجاهزة لبرنامج الطابعة</summary>
+        <div class="method">يمكن أن تطبع الطابعة على التذكرة: «الانتظار المتوقّع: نحو X دقيقة». يكفيها هذا الثابت (أو جدول الساعات):</div>
+        <code class="mono">${esc(JSON.stringify({ sec_per_person: Math.round(M.all.s), by_hour: Object.fromEntries(M.byHour.filter(r => r.n >= 10).map(r => [r.h, Math.round(r.s)])), samples: M.all.n, from, to }))}</code>
+      </details>` : '<div class="empty">لا تكفي البيانات بعد (يلزم 5 تذاكر على الأقل بأوقات دقيقة).</div>'}
+  </div>`);
+
+  // ---------- 6. الاستقرار ----------
+  const H = A.h;
+  out.push(`<div class="sec-title">🛡️ استقرار النظام وأعطاله</div>`);
+  const hasHealth = H.upMin > 0 || H.samples > 0;
+  const cnt = H.counters;
+  out.push(`<div class="card"><h3>المؤشّرات</h3><div class="sub">التوفّر يُحسب في ساعات العمل (من أول تذكرة إلى آخر نداء): دقائق وصلت فيها نبضة الجهاز. عيّنة الصحة تصل كل 15 دقيقة.</div>
+    ${hasHealth ? `<div class="kpis">
+      ${kpi("التوفّر في ساعات العمل", P(A.avail, 1), H.winMin ? `${durMin(H.winMin - H.winUp)} بلا اتصال من ${durMin(H.winMin)}` : "", stAvail(A.avail))}
+      ${kpi("انقطاعات الإنترنت", N(H.outN), H.outN ? `مجموعها ${durMin(H.outMin)} (${OUTAGE_MIN} دقائق فأكثر)` : "لا انقطاع", stCount(H.outN, 0, 2 * A.days))}
+      ${kpi("إعادات التشغيل أثناء العمل", N(H.reboots), "بطلب أو بعطل (لا يُعدّ تشغيل الصباح)", stCount(H.reboots, 0, A.days))}
+      ${kpi("انقطاع الطابعة", durMin(H.prnOffMin), `${N(H.prnOffN)} مرّة · في ساعات العمل`, stCount(H.prnOffMin, 0, 15 * A.days))}
+      ${kpi("انقطاعات WiFi", N(cnt.wifi_disconnects), "من عدّاد الجهاز", stCount(cnt.wifi_disconnects, A.days, 5 * A.days))}
+      ${kpi("طلبات فشلت إلى Firebase", N(H.gwErr), "كما رآها الـ Worker", stCount(H.gwErr, 2 * A.days, 10 * A.days))}
+      ${kpi("أدنى ذاكرة حرّة", H.heapMin === null ? "—" : `${N(H.heapMin / 1024)} <small>KB</small>`, "أقل ما بلغته منذ الإقلاع", H.heapMin === null ? "" : H.heapMin >= 40000 ? "good" : H.heapMin >= 25000 ? "warn" : "crit")}
+      ${kpi("إشارة WiFi", H.rssiAvg === null ? "—" : `${Math.round(H.rssiAvg)} <small>dBm</small>`, H.rssiMin !== null ? `أضعفها ${H.rssiMin} dBm` : "", H.rssiAvg === null ? "" : H.rssiAvg >= -67 ? "good" : H.rssiAvg >= -78 ? "warn" : "crit")}
+    </div>
+    <details style="margin-top:12px"><summary>عدّادات الصوت والوصلة وغيرها</summary>
+      <div class="tbl-wrap"><table class="t"><tbody>
+        ${Object.entries(COUNTERS).filter(([k]) => k !== "wifi_disconnects").map(([k, t]) => `<tr><td>${esc(t)}</td><td class="num">${N(cnt[k])}</td></tr>`).join("")}
+        <tr><td>أطول دورة للبرنامج</td><td class="num">${H.loopMax === null ? "—" : N(H.loopMax) + " ms"}</td></tr>
+        <tr><td>تحديثات فشلت</td><td class="num">${N(H.otaFail)}</td></tr>
+        <tr><td>عيّنات الصحة المستلمة</td><td class="num">${N(H.samples)}</td></tr>
+        <tr><td>النسخة العاملة</td><td class="num">${esc(H.fw || "—")}</td></tr>
+      </tbody></table></div></details>` : '<div class="empty">لم تصل بيانات صحة الجهاز في هذه الفترة.</div>'}
+  </div>`);
+
+  if (single && D) {
+    out.push(`<div class="card"><h3>🕒 يوم الجهاز دقيقةً بدقيقة</h3><div class="sub">الأخضر متّصل، الأحمر انقطاع، الرمادي خارج التشغيل أو بلا بيانات. ▼ إعادة تشغيل. مرّر الفأرة لترى الأوقات.</div>
+      ${legend([["var(--st-good)", "متّصل"], ["var(--st-crit)", "منقطع"], ["var(--st-none)", "لا بيانات"], ["var(--st-warn)", "إعادة تشغيل"]])}
+      ${D.upMins.length ? timeline(D) : '<div class="empty">لا نبضات مسجّلة.</div>'}
+    </div>`);
+    if (D.samples.length) {
+      const xs = D.samples.map(s => s.t), x0 = Math.min(...xs) - 600000, x1 = Math.max(...xs) + 600000;
+      out.push(`<div class="grid2">
+        <div class="card"><h3>🧠 الذاكرة الحرّة</h3><div class="sub">بالكيلوبايت في كل عيّنة. هبوط مستمرّ يدلّ على تسرّب.</div>
+          ${legend([["var(--s1)", "الحرّة الآن"], ["var(--s2)", "أدنى ما بلغته"]])}
+          ${lineChart({ xs, x0, x1, series: [{ color: "var(--s1)", values: D.samples.map(s => s.heap / 1024) }, { color: "var(--s2)", values: D.samples.map(s => s.heapMin / 1024) }], yFmt: v => Math.round(v) + "K",
+            tip: i => `${hm(xs[i])}\nالحرّة: ${N(D.samples[i].heap)} بايت\nالأدنى: ${N(D.samples[i].heapMin)} بايت` })}
+        </div>
+        <div class="card"><h3>📶 قوّة إشارة WiFi</h3><div class="sub">بالـ dBm: فوق ‎-67‎ جيدة، تحت ‎-78‎ ضعيفة.</div>
+          ${legend([["var(--s1)", "الإشارة"]])}
+          ${lineChart({ xs, x0, x1, series: [{ color: "var(--s1)", values: D.samples.map(s => s.rssi) }], yFmt: v => Math.round(v), tip: i => `${hm(xs[i])}\n${D.samples[i].rssi ?? "—"} dBm` })}
+        </div>
+      </div><div class="gap"></div>`);
+    }
+    // سجلّ الأحداث
+    out.push(`<div class="card"><h3>📋 سجلّ الأحداث والأعطال</h3><div class="sub">كل ما جرى للنظام في هذا اليوم، بالترتيب.</div>
+      <div class="ev-filter no-print" id="evFilter">
+        <button class="chip on" data-c="all">الكل (${D.events.length})</button>
+        ${[["net", "الشبكة"], ["sys", "الجهاز"], ["printer", "الطابعة والحجز"], ["audio", "الصوت"], ["ota", "التحديثات"], ["queue", "الطابور"]]
+          .map(([c, t]) => { const n = D.events.filter(e => e.cat === c).length; return n ? `<button class="chip" data-c="${c}">${t} (${n})</button>` : ""; }).join("")}
+      </div>
+      <div id="evList">${D.events.length ? D.events.map(e => `<div class="ev" data-c="${e.cat}"><div class="tm">${hm(e.t)}</div><div class="ic">${e.ic}</div><div class="tx">${esc(e.text)}${e.sev === "crit" ? badge("crit", "عطل") : e.sev === "warn" ? badge("warn", "تنبيه") : ""}${e.small ? `<small>${esc(e.small)}</small>` : ""}</div></div>`).join("") : '<div class="empty">لا أعطال ولا أحداث تُذكر. يوم هادئ ✓</div>'}</div>
+    </div>`);
+    // التذاكر
+    const tks = D.tickets.filter(x => x.iss !== null || x.cal !== null);
+    out.push(`<div class="card"><h3>🎫 تفاصيل التذاكر</h3><div class="sub">${N(tks.length)} تذكرة. «تقديري» = وقت عُرف بعد تأخّر أو قفزة في الأرقام، فلا يدخل في حساب الانتظار.</div>
+      <details><summary>عرض الجدول</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>الرقم</th><th>المصدر</th><th>صدرت</th><th>نودي</th><th>الشبّاك</th><th>قبلها</th><th>الانتظار</th><th>الخدمة</th><th>ملاحظة</th></tr></thead><tbody>
+      ${tks.map(x => `<tr><td><b>${String(x.n).padStart(3, "0")}</b></td><td>${x.src === "web" ? '<span class="pill b">حجز</span>' : '<span class="pill n">ورقية</span>'}</td>
+        <td class="num">${x.iss ? hm(x.iss) : "—"}</td><td class="num">${x.cal ? hm(x.cal) : "—"}</td><td class="num">${x.con || "—"}</td>
+        <td class="num">${x.ahead !== null && x.ahead >= 0 ? x.ahead : "—"}</td><td class="num">${x.wait !== undefined ? dur(x.wait) : "—"}</td><td class="num">${x.svc !== null ? dur(x.svc) : "—"}</td>
+        <td>${x.skipped ? '<span class="pill o">تُجووز</span>' : x.cal === null ? '<span class="pill n">لم يُنادَ</span>' : (!x.issP && x.iss) || (!x.calP && x.cal) ? '<span class="pill n">تقديري</span>' : x.svc !== null && x.svc < SHORT_S ? '<span class="pill o">غائب؟</span>' : ""}</td></tr>`).join("")}
+      </tbody></table></div></details></div>`);
+  } else {
+    // ---------- عدّة أيام ----------
+    const rows = A.rows.filter(r => r.issued || r.served || r.h.upMin);
+    const labels = rows.map(r => fmtDayShort(r.day));
+    out.push(`<div class="grid2">
+      <div class="card"><h3>📅 التذاكر في كل يوم</h3><div class="sub">الصادرة والمنادى عليها.</div>
+        ${legend([["var(--s1)", "صدرت"], ["var(--s2)", "نودي عليها"]])}
+        ${barChart({ labels, series: [{ color: "var(--s1)", values: rows.map(r => r.issued) }, { color: "var(--s2)", values: rows.map(r => r.served) }], showEvery: Math.ceil(rows.length / 12),
+          tip: i => `${fmtDay(rows[i].day)}\nصدرت: ${N(rows[i].issued)}\nنودي عليها: ${N(rows[i].served)}` })}
+      </div>
+      <div class="card"><h3>⏱️ متوسط الانتظار في كل يوم</h3><div class="sub">بالدقائق.</div>
+        ${legend([["var(--s1)", "متوسط الانتظار"]])}
+        ${barChart({ labels, series: [{ color: "var(--s1)", values: rows.map(r => r.waits.length ? mean(r.waits) / 60 : NaN) }], showEvery: Math.ceil(rows.length / 12), yFmt: v => Math.round(v) + " د",
+          tip: i => `${fmtDay(rows[i].day)}\nمتوسط الانتظار: ${dur(mean(rows[i].waits))}\n9 من 10 أقل من: ${dur(quant(rows[i].waits, 0.9))}` })}
+      </div>
+    </div><div class="gap"></div>`);
+    if (A.active >= 5) out.push(`<div class="card"><h3>🗓️ أيام الأسبوع وساعات الذروة</h3><div class="sub">متوسط التذاكر الصادرة في كل ساعة لكل يوم من أيام الأسبوع: يفيد في توزيع الموظفين على الشبابيك.</div>${heatmap(A, hours)}</div>`);
+    out.push(`<div class="card"><h3>📆 الأيام</h3><div class="sub">اضغط على يوم لترى تقريره المفصّل.</div><div class="tbl-wrap"><table class="t"><thead><tr>
+      <th>اليوم</th><th>صدرت</th><th>نودي</th><th>متوسط الانتظار</th><th>9 من 10 أقل من</th><th>متوسط الخدمة</th><th>التوفّر</th><th>انقطاعات</th><th>إعادات تشغيل</th><th>الطابعة منقطعة</th></tr></thead><tbody>
+      ${[...rows].reverse().map(r => { const av = r.h.winMin ? 100 * r.h.winUp / r.h.winMin : null; const svc = Object.values(r.cons).flatMap(c => c.s);
+        return `<tr><td><a href="#" data-day="${r.day}" style="font-weight:800;color:var(--secondary)">${esc(fmtDay(r.day))}</a></td><td class="num">${N(r.issued)}</td><td class="num">${N(r.served)}</td>
+        <td class="num">${dur(mean(r.waits))}</td><td class="num">${dur(quant(r.waits, 0.9))}</td><td class="num">${dur(mean(svc))}</td>
+        <td class="num">${av === null ? "—" : `<span class="pill ${av >= 99 ? "g" : av >= 95 ? "o" : "r"}">${P(av, 1)}</span>`}</td><td class="num">${N(r.h.outN)}</td><td class="num">${N(r.h.reboots)}</td><td class="num">${durMin(r.h.prnOffMin)}</td></tr>`; }).join("")}
+      </tbody></table></div></div>`);
+  }
+
+  out.push(`<details class="card"><summary>كيف تُحسب هذه الأرقام؟</summary><ul class="method">
+    <li>يسجّل الـ Worker في السحابة بتوقيت الخادم كلّ ما يكتبه الجهاز: صدور التذاكر، والنداءات وشبابيكها، والطابعة، والحجوزات، ونبضة الجهاز كل 30 ثانية. ويطلب من الجهاز تقرير صحة كل 15 دقيقة. لا شيء من ذلك يحتاج تعديل الأجهزة.</li>
+    <li>الانتظار = من صدور التذكرة الورقية إلى المناداة عليها. تذاكر الحجز عن بُعد تُحسب وحدها، لأن أصحابها لا ينتظرون في المكتب.</li>
+    <li>إن تتابعت عدّة تذاكر أسرع من تسجيلها، أو عاد الجهاز بعد انقطاع، عُرف ترتيبها دون وقتها الدقيق، فتُعدّ في المجموع وتُستبعد من حساب الانتظار (تظهر «تقديري»).</li>
+    <li>مدّة الخدمة = من نداء زبون إلى النداء التالي على الشبّاك نفسه، إن كان في الطابور من ينتظر؛ فوقت الفراغ لا يُحسب خدمةً.</li>
+    <li>التقدير: نأخذ لكل زبون عدد من كان أمامه وانتظاره الفعلي، ونستخرج «الثواني لكل شخص» الأقرب إلى الواقع (أقل مربّعات). وهو يشمل ضمنياً عدد الشبابيك العاملة عادةً.</li>
+    <li>تُحفظ ملخّصات الأيام المنتهية في stats/daily فيُقرأ الشهر سريعاً. البيانات الخام تُحذف بعد 400 يوم.</li>
+  </ul></details>`);
+
+  $("out").innerHTML = out.join("");
+  // الربط
+  const sla = $("slaIn");
+  if (sla) sla.onchange = () => { const v = Number(sla.value); if (v >= 1 && v <= 180) { SLA_MIN = v; try { localStorage.setItem("qms_stats_sla", String(v)); } catch (e) {} render(); } };
+  document.querySelectorAll("[data-day]").forEach(a => a.onclick = ev => { ev.preventDefault(); load(a.dataset.day, a.dataset.day, null); });
+  const evf = $("evFilter");
+  if (evf) {
+    const apply = c => {
+      evSel = c;
+      evf.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === c));
+      document.querySelectorAll("#evList .ev").forEach(e => e.classList.toggle("hidden", c !== "all" && e.dataset.c !== c));
+    };
+    evf.querySelectorAll(".chip").forEach(b => b.onclick = () => apply(b.dataset.c));
+    if (evSel !== "all" && evf.querySelector(`[data-c="${evSel}"]`)) apply(evSel); else evSel = "all";   // يبقى الاختيار بعد التحديث الحيّ
+  }
+}
+
+// =====================================================================
+// التحميل
+// =====================================================================
+// src: { raw(day), getSum(day), putSum(day, s), live?(day, onData, onError) => إلغاء الاستماع }
+let src = null;
+let loadSeq = 0;
+// الأيام الماضية لا تتغيّر: تُحفظ في ذاكرة الصفحة فلا تُنزَّل ثانيةً في الجلسة نفسها
+const memSum = {}, memDay = {};
+// اليوم الجاري: استماع حيّ واحد؛ Firebase ينزّل اليوم مرّة ثم يرسل الجديد وحده (لا إعادة تنزيل كل دقيقتين)
+let liveUnsub = null, liveDay = null, liveRaw = null, liveTimer = 0, lastRender = 0;
+const LIVE_MIN_GAP_MS = 60000;   // إعادة الرسم مرّة في الدقيقة على الأكثر
+function stopLive() {
+  if (liveUnsub) { try { liveUnsub(); } catch (e) {} }
+  liveUnsub = null; liveDay = null; liveRaw = null;
+  clearTimeout(liveTimer); liveTimer = 0;
+}
+function scheduleLiveRender() {
+  if (liveTimer || !view) return;
+  liveTimer = setTimeout(() => {
+    liveTimer = 0;
+    if (!view) return;
+    if (view.preset) applyPreset(view.preset, true); else load(view.from, view.to, null, true);   // عند منتصف الليل ينتقل «اليوم» وحده
+  }, Math.max(0, LIVE_MIN_GAP_MS - (Date.now() - lastRender)));
+}
+async function rawOf(day) {
+  if (!src.live || day !== todayKey()) return src.raw(day);
+  if (liveDay !== day) {
+    stopLive();
+    liveDay = day;
+    await new Promise((resolve, reject) => {
+      let first = true;
+      liveUnsub = src.live(day, v => {
+        liveRaw = v;
+        if (first) { first = false; resolve(); } else scheduleLiveRender();
+      }, e => { stopLive(); if (first) { first = false; reject(e); } });
+    });
+  }
+  return liveRaw;
+}
+async function load(from, to, preset, quiet = false) {
+  if (from > to) [from, to] = [to, from];
+  const today = todayKey();
+  if (to > today) to = today;
+  const seq = ++loadSeq;
+  if (to < today) stopLive();   // لا حاجة إلى الاستماع إن لم يكن اليوم الجاري في الفترة
+  document.querySelectorAll("#chips .chip").forEach(c => c.classList.toggle("on", c.dataset.p === preset));
+  $("dFrom").value = from; $("dTo").value = to;
+  try { localStorage.setItem("qms_stats_view", JSON.stringify({ preset, from, to })); } catch (e) {}
+  const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  if (days.length > 400) { toast("الفترة طويلة جداً (400 يوم على الأكثر).", "err"); return; }
+  if (!quiet) $("out").innerHTML = `<div class="loading"><div class="spin"></div> جارٍ تحميل ${days.length === 1 ? "اليوم" : days.length + " أيام"}…</div>`;
+  const sums = new Array(days.length);
+  let D = null, done = 0, cached = 0;
+  const one = async (i) => {
+    const day = days[i];
+    if (day < today) {
+      if (days.length === 1 && memDay[day]) { D = memDay[day]; sums[i] = D.summary; return; }
+      if (days.length > 1 && memSum[day]) { sums[i] = memSum[day]; cached++; return; }
+      if (days.length > 1) {
+        const s = normSummary(await src.getSum(day).catch(() => null));
+        if (s && s.v === SUM_V) { sums[i] = memSum[day] = s; cached++; return; }
+      }
+    }
+    const raw = await rawOf(day);
+    const r = analyzeDay(day, raw);
+    sums[i] = r.summary;
+    if (days.length === 1) D = r;
+    if (day < today) {
+      memSum[day] = r.summary;
+      if (days.length === 1) memDay[day] = r;
+      if (r.summary.hasData) src.putSum(day, r.summary).catch(() => {});
+    }
+  };
+  try {
+    let next = 0;
+    const worker = async () => { while (next < days.length) { const i = next++; await one(i); done++; if (!quiet && seq === loadSeq && days.length > 3) $("out").querySelector(".loading")?.replaceChildren(Object.assign(document.createElement("div"), { className: "spin" }), ` جارٍ التحميل ${done} / ${days.length}…`); } };
+    await Promise.all(Array.from({ length: Math.min(6, days.length) }, worker));
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    const n = $("permNotice"); n.classList.remove("hidden");
+    n.textContent = String(e?.code || e?.message || "").includes("PERMISSION")
+      ? "رفض Firebase قراءة الإحصائيات. انشر القاعدة الجديدة للعقدة stats في Firebase (من ملف FIREBASE_RULES.txt)."
+      : "تعذّر تحميل البيانات: " + (e?.message || e);
+    $("out").innerHTML = "";
+    return;
+  }
+  if (seq !== loadSeq) return;
+  $("permNotice").classList.add("hidden");
+  // إعادة الرسم الهادئة تحفظ ما فتحه المستخدم من «تفاصيل» وموضع الصفحة
+  const openIdx = quiet ? [...document.querySelectorAll("#out details")].map((d, i) => d.open ? i : -1).filter(i => i >= 0) : [];
+  const sy = window.scrollY;
+  view = { from, to, preset, A: aggregate(sums), D };
+  render();
+  lastRender = Date.now();
+  if (quiet) { const ds = document.querySelectorAll("#out details"); openIdx.forEach(i => { if (ds[i]) ds[i].open = true; }); window.scrollTo(0, sy); }
+  const last = D ? Math.max(0, ...D.tickets.map(x => Math.max(x.iss || 0, x.cal || 0)), ...D.samples.map(s => s.t), ...D.upMins.map(m => D.d0 + m * 60000)) : 0;
+  $("statusLine").innerHTML = `<span class="pill b">${days.length === 1 ? esc(fmtDay(from)) : `${esc(fmtDayShort(from))} – ${esc(fmtDayShort(to))} (${nDays(days.length)})`}</span>` +
+    (last ? `<span>آخر ما سُجّل: ${hm(last)}</span>` : "") + (cached ? `<span>· ${nDays(cached)} من الملخّصات المحفوظة</span>` : "") +
+    (to === today && src.live ? `<span>· يتحدّث وحده حين يصل جديد</span>` : "");
+}
+function applyPreset(p, quiet = false) {
+  const t = todayKey();
+  if (p === "today") load(t, t, p, quiet);
+  else if (p === "yesterday") { const y = addDays(t, -1); load(y, y, p, quiet); }
+  else load(addDays(t, -(Number(p) - 1)), t, p, quiet);
+}
+document.querySelectorAll("#chips .chip").forEach(c => c.onclick = () => applyPreset(c.dataset.p));
+$("btnRange").onclick = () => { if ($("dFrom").value && $("dTo").value) load($("dFrom").value, $("dTo").value, null); };
+$("btnPrint").onclick = () => { document.querySelectorAll("#out details").forEach(d => d.open = true); window.print(); };
+$("btnCsv").onclick = () => {
+  if (!view) return;
+  const q = v => { const s = String(v ?? ""); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  let rows, name;
+  if (view.from === view.to && view.D) {
+    rows = [["ticket", "source", "issued", "called", "console", "ahead", "wait_s", "service_s", "precise"]];
+    for (const x of view.D.tickets) if (x.iss || x.cal) rows.push([x.n, x.src, x.iss ? hm(x.iss) : "", x.cal ? hm(x.cal) : "", x.con || "", x.ahead ?? "", x.wait ?? "", x.svc ?? "", (x.issP && x.calP) ? 1 : 0]);
+    name = `qms-tickets-${view.from}.csv`;
+  } else {
+    rows = [["day", "issued", "web", "served", "not_called", "avg_wait_s", "median_wait_s", "p90_wait_s", "avg_service_s", "availability_pct", "outages", "outage_min", "reboots", "printer_off_min", "wifi_disconnects"]];
+    for (const r of view.A.rows) {
+      const svc = Object.values(r.cons).flatMap(c => c.s);
+      rows.push([r.day, r.issued, r.web, r.served, r.notCalled, Math.round(mean(r.waits) ?? 0) || "", Math.round(median(r.waits) ?? 0) || "", Math.round(quant(r.waits, .9) ?? 0) || "",
+        Math.round(mean(svc) ?? 0) || "", r.h.winMin ? (100 * r.h.winUp / r.h.winMin).toFixed(1) : "", r.h.outN, r.h.outMin, r.h.reboots, r.h.prnOffMin, r.h.counters.wifi_disconnects]);
+    }
+    name = `qms-days-${view.from}_${view.to}.csv`;
+  }
+  const blob = new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+function startPanel() {
+  $("viewLoading").classList.add("hidden"); $("viewPanel").classList.remove("hidden");
+  let v = null; try { v = JSON.parse(localStorage.getItem("qms_stats_view") || "null"); } catch (e) {}
+  if (v && v.preset) applyPreset(v.preset); else if (v && v.from && v.to) load(v.from, v.to, null); else applyPreset("today");
+}
+
+// =====================================================================
+// وضع التجربة: بيانات مصطنعة بالصيغة نفسها التي يكتبها الـ Worker
+// =====================================================================
+function demoRaw(day) {
+  let seed = Number(day.replace(/-/g, "")) % 2147483647;
+  const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  const wd = weekday(day);
+  if (wd === 0) return null;   // الأحد: المكتب مغلق
+  const d0 = dayStart(day), endH = wd === 6 ? 12.5 : 17, now = Date.now();
+  const at = h => d0 + h * 3600000;
+  const raw = { ev: {}, up: {}, hs: {} };
+  let id = 0;
+  const ev = o => { if (o.t <= now) raw.ev["e" + (++id)] = o; };
+  // الوصول: ذروة صباحية، هدوء الظهر
+  const rate = h => h < 8 ? 0 : h < 9 ? 35 : h < 11 ? 62 : h < 12 ? 48 : h < 13.5 ? 20 : h < 15 ? 38 : h < endH - 0.5 ? 25 : 0;
+  const arrivals = [];
+  for (let t = 8; t < endH - 0.4;) { const r = rate(t); t += r ? -Math.log(1 - rnd()) / r : 0.1; if (rate(t)) arrivals.push(t); }
+  const outage = rnd() < 0.35 ? { a: 9 + rnd() * 6, len: (4 + rnd() * 12) / 60 } : null;
+  const prnOff = rnd() < 0.3 ? { a: 10 + rnd() * 5, len: (5 + rnd() * 20) / 60 } : null;
+  const reboot = rnd() < 0.2 ? 8.5 + rnd() * 7 : null;
+  const prnOn = h => !(prnOff && h >= prnOff.a && h < prnOff.a + prnOff.len);
+  // الشبابيك: الثالث يعمل من 9:30 إلى 15:00
+  const consoles = [{ w: 1, free: 8.05, on: [8, endH] }, { w: 2, free: 8.1, on: [8, endH] }, { w: 3, free: 9.5, on: [9.5, Math.min(15, endH)] }];
+  let li = 0, ca = 0;
+  ev({ t: at(7.75), k: "q", ct: 0, cc: 0, li: 0, lc: 0, ca: 0, po: true, bo: true, sa: true });
+  // الرقم يُعطى لحظة الصدور: الورقية عند الوصول، والحجز عن بُعد قبله بقليل
+  const issues = arrivals.map(h => { const web = rnd() < 0.15; return { h, web, issue: web ? Math.max(7.9, h - (0.2 + rnd() * 0.8)) : h }; });
+  issues.sort((a, b) => a.issue - b.issue).forEach((x, i) => x.n = i + 1);
+  const evts = [];
+  for (const x of issues) evts.push({ h: x.issue, type: x.web ? "w" : "i", x });
+  // محاكاة الخدمة بالترتيب
+  const svcT = () => rnd() < 0.05 ? 0.15 / 60 : Math.min(15, Math.exp(Math.log(2.1) + 0.5 * (rnd() + rnd() + rnd() - 1.5))) / 60;
+  let qi = 0, lastCall = 0;
+  const calls = [];
+  while (qi < issues.length) {
+    const c = consoles.filter(c => c.free < c.on[1]).sort((a, b) => a.free - b.free)[0];
+    if (!c) break;
+    const x = issues[qi];
+    let t = Math.max(c.free, c.on[0], x.web ? x.issue + 0.05 : x.h, lastCall + 0.002);   // الطابور يُنادى بالترتيب
+    if (t >= c.on[1]) { c.free = 99; continue; }
+    if (rnd() < 0.01) t += 0.4;   // استراحة والناس ينتظرون
+    lastCall = t;
+    calls.push({ h: t, w: c.w, n: x.n });
+    c.free = t + svcT();
+    qi++;
+  }
+  for (const c of calls) evts.push({ h: c.h, type: "c", c });
+  if (prnOff) evts.push({ h: prnOff.a, type: "p" }, { h: prnOff.a + prnOff.len, type: "p" });
+  evts.sort((a, b) => a.h - b.h);
+  let ct = 0, cc = 0;
+  for (const e of evts) {
+    if (outage && e.h >= outage.a && e.h < outage.a + outage.len) { e.h = outage.a + outage.len + 0.003; }
+    if (e.type === "w") { li = Math.max(li, e.x.n); ev({ t: at(e.h), k: "w", n: [e.x.n] }); ev({ t: at(e.h) + 800, k: "q", ct, cc, li, ca, po: prnOn(e.h), bo: true }); }
+    else if (e.type === "i") { li = Math.max(li, e.x.n); ev({ t: at(e.h), k: "q", ct, cc, li, ca, po: prnOn(e.h), bo: true }); }
+    else if (e.type === "p") ev({ t: at(e.h), k: "q", ct, cc, li, ca, po: prnOn(e.h), bo: true });
+    else { ca = Math.max(ca, e.c.n); ct = e.c.n; cc = e.c.w; ev({ t: at(e.h), k: "q", ct, cc, li, ca, po: prnOn(e.h), bo: true }); }
+  }
+  // النبضات
+  for (let m = 7.5 * 60; m < (endH + 0.5) * 60; m++) {
+    const h = m / 60;
+    if (outage && h >= outage.a && h < outage.a + outage.len) continue;
+    if (reboot && h >= reboot && h < reboot + 1 / 60) continue;
+    if (at(h) > now) break;
+    raw.up[String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")] = 1;
+  }
+  if (reboot) ev({ t: at(reboot + 1 / 60), k: "r" });
+  if (rnd() < 0.15) ev({ t: at(8.5 + rnd() * 6), k: "err", m: "PATCH", p: "queue", s: 0, why: "timeout" });
+  // عيّنات الصحة
+  let boot = at(7.5) - (rnd() < 0.5 ? 86400000 * 2 : 0), wifiD = 1, fileE = 0, heapMin = 118000;
+  for (let h = 7.5; h < endH + 0.5; h += 0.25) {
+    const t = at(h); if (t > now) break;
+    if (outage && h >= outage.a && h < outage.a + outage.len) continue;
+    if (reboot && h >= reboot && boot < at(reboot)) { boot = at(reboot); wifiD = 0; fileE = 0; heapMin = 120000; }
+    if (outage && h >= outage.a + outage.len && h < outage.a + outage.len + 0.25) wifiD++;
+    if (rnd() < 0.04) fileE++;
+    heapMin = Math.min(heapMin, 100000 + rnd() * 20000);
+    raw.hs["h" + (++id)] = { t, sys: "master", fw: "MasterV2.9.2", uptime_s: Math.round((t - boot) / 1000), heap_free: Math.round(108000 + rnd() * 25000), heap_min: Math.round(heapMin),
+      heap_max_block: 60000, loop_max_ms: Math.round(20 + rnd() * 60), wifi_rssi: Math.round(-58 - rnd() * 14), wifi_disconnects: wifiD, printer_online: prnOn(h),
+      file_errors: fileE, audio_aborts: 0, audio_queue_overflow: 0 };
+  }
+  return raw;
+}
+
+// =====================================================================
+// البدء: تجربة أو Firebase
+// =====================================================================
+if (DEMO) {
+  $("demoBanner").classList.remove("hidden");
+  const mem = {};
+  src = { live: (d, onData) => { onData(demoRaw(d)); const iv = setInterval(() => onData(demoRaw(d)), 30000); return () => clearInterval(iv); },
+    raw: async d => demoRaw(d), getSum: async d => mem[d] || null, putSum: async (d, s) => { mem[d] = JSON.parse(JSON.stringify(s)); } };
+  startPanel();
+} else {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+  const { getDatabase, ref, get, set, onValue } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app), db = getDatabase(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  onValue(ref(db, ".info/serverTimeOffset"), s => { serverOffset = Number(s.val()) || 0; });
+  src = {
+    live: (d, onData, onErr) => onValue(ref(db, "stats/raw/" + d), s => onData(s.val()), onErr),
+    raw: async d => (await get(ref(db, "stats/raw/" + d))).val(),
+    getSum: async d => (await get(ref(db, "stats/daily/" + d))).val(),
+    putSum: async (d, s) => set(ref(db, "stats/daily/" + d), JSON.parse(JSON.stringify(s))),
+  };
+  $("btnLogin").onclick = async () => {
+    try { await signInWithPopup(auth, provider); }
+    catch (e) {
+      if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") await signInWithRedirect(auth, provider);
+      else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") toast("تعذّر الدخول: " + (e.message || e.code), "err");
+    }
+  };
+  $("btnLogout").onclick = $("btnLogout2").onclick = () => signOut(auth);
+  onAuthStateChanged(auth, user => {
+    ["viewLoading", "viewLogin", "viewDenied", "viewPanel"].forEach(v => $(v).classList.add("hidden"));
+    if (!user) { stopLive(); view = null; $("userBox").classList.add("hidden"); $("viewLogin").classList.remove("hidden"); return; }
+    $("userBox").classList.remove("hidden");
+    $("userEmail").textContent = user.email || "";
+    if (user.photoURL) $("userPhoto").src = user.photoURL;
+    if ((user.email || "").toLowerCase() !== ADMIN_EMAIL || !user.emailVerified) { $("deniedMail").textContent = user.email || "(بلا بريد)"; $("viewDenied").classList.remove("hidden"); return; }
+    startPanel();
+  });
+}
+</script>
+</body>
+</html>

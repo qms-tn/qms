@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "بريد حي الأمل | حجز التذاكر",
+  "short_name": "بريد الأمل",
+  "description": "حجز تذكرة الطابور في مكتب بريد حي الأمل ومتابعة دورك وإشعارك عند اقترابه.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#151A5D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
