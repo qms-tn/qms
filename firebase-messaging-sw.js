@@ -12,7 +12,7 @@ firebase.initializeApp({
   appId: "1:1033282355143:web:fe7c8f0b00d2e6da0ea3e2",
 });
 
-const APP_URL = "https://qms-tn.github.io/QMS/";
+const APP_URL = "https://qms-tn.github.io/qms";
 
 
 // [تحديث] النسخة الجديدة من هذا الملف تعمل فوراً بعد رفعها، دون انتظار إغلاق كل نوافذ الموقع
@@ -31,7 +31,7 @@ messaging.onBackgroundMessage((payload) => {
   const type = String(d.type || "prep").toLowerCase();
   const isTurn = (type === "turn" || type === "called");
 
-  return self.registration.showNotification(d.title || "بريد حي الأمل", {
+  return self.registration.showNotification(d.title || "البريد", {
     body: d.body || "",
     icon: d.icon || "icon-192.png",
     badge: "badge-96.png",
@@ -58,7 +58,7 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes("med01k.github.io/QMS") && "focus" in client) {
+        if (client.url.includes("qms-tn.github.io/qms") && "focus" in client) {
           return client.focus();
         }
       }
