@@ -3,16 +3,17 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "AIzaSyDMXCn68jPTrbwHZ7-YXI3HtiG84gOkITU",
-  authDomain: "qms-online-2658d.firebaseapp.com",
-  databaseURL: "https://qms-ea67a-default-rtdb.firebaseio.com/",
+  apiKey: "AIzaSyBxXyik950sP69VT5BLVZmqvqbAr-0-LcI",
+  authDomain: "qms-ea67a.firebaseapp.com",
+  databaseURL: "https://qms-ea67a-default-rtdb.firebaseio.com",
   projectId: "qms-ea67a",
-  storageBucket: "qms-online-2658d.firebasestorage.app",
-  messagingSenderId: "1018632771701",
-  appId: "1:1018632771701:web:2a87f89d70987bdbbdc03c"
+  storageBucket: "qms-ea67a.firebasestorage.app",
+  messagingSenderId: "1033282355143",
+  appId: "1:1033282355143:web:fe7c8f0b00d2e6da0ea3e2",
 });
 
 const APP_URL = "https://qms-tn.github.io/QMS/";
+
 
 // [تحديث] النسخة الجديدة من هذا الملف تعمل فوراً بعد رفعها، دون انتظار إغلاق كل نوافذ الموقع
 self.addEventListener("install", () => self.skipWaiting());
