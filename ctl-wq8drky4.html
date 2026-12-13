@@ -393,12 +393,11 @@ const ADMIN_EMAIL = "mohammed.khemila@gmail.com";
 const HEARTBEAT_TIMEOUT_MS = 200 * 1000;   // كما في الموقع: بعدها يُعدّ النظام غير متصل
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBxXyik950sP69VT5BLVZmqvqbAr-0-LcI",
-  authDomain: "qms-ea67a.firebaseapp.com",
-  databaseURL: "https://qms-ea67a-default-rtdb.firebaseio.com",
-  projectId: "qms-ea67a",
+  apiKey: "AIzaSyDMXCn68jPTrbwHZ7-YXI3HtiG84gOkITU",
+  authDomain: "qms-online-2658d.firebaseapp.com",
+  databaseURL: "https://qms-online-2658d-default-rtdb.firebaseio.com",
+  projectId: "qms-online-2658d"
 };
-
 const app  = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db   = getDatabase(app);
@@ -410,7 +409,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 // unit: ms | s | min  (تُحفظ دائماً بالمللي ثانية)
 // =====================================================================
 const GROUPS = [
-  { id: "voice",   icon: "🗣️", title: "إيقاع النداء الصوتي", sub: "الوقفات بين أجزاء الجملة التي ينطقها الجهاز." },
+  { id: "voice",   icon: "🗣️", title: "إيقاع النداء الصوتي", sub: "كل قيمة هي الصمت الذي تسمعه في موضعها، ولا تؤثّر في غيرها." },
   { id: "busy",    icon: "🎚️", title: "شريحة الصوت DFPlayer (التوقيت وإشارة BUSY)", sub: "الكلمات تُوقَّت بجدول المدد افتراضياً، وإشارة BUSY اختيارية وتُراقَب دائماً. لا تغيّر هذه القيم إلا لسبب." },
   { id: "i2s",     icon: "🔊", title: "مكبّر الصوت (نسخ I2S)", sub: "فتح المكبّر وإغلاقه حول كل نداء." },
   { id: "printer", icon: "🖨️", title: "الطابعة والحجز عبر الموقع", sub: "متى تُعدّ الطابعة منقطعة، وماذا يجري للحجز حينئذ." },
@@ -418,18 +417,15 @@ const GROUPS = [
 ];
 const FIELDS = [
   { k: "silence_between_calls_ms",      g: "voice", t: "الصمت بين نداءين", h: "المدّة التي يسكت فيها الجهاز بعد نداءٍ قبل أن يبدأ الذي يليه.", u: "ms", min: 0, max: 10000 },
-  { k: "pause_after_word_raqam_ms",     g: "voice", t: "وقفة بعد كلمة «رقم»", h: "", u: "ms", min: 0, max: 5000 },
-  { k: "pause_between_number_words_ms", g: "voice", t: "وقفة بين كلمات العدد", h: "بين أجزاء العدد الواحد، كـ«مئة» و«خمسة وعشرين».", u: "ms", min: 0, max: 5000 },
-  { k: "pause_after_ticket_number_ms",  g: "voice", t: "وقفة بعد رقم التذكرة", h: "", u: "ms", min: 0, max: 5000 },
-  { k: "pause_after_word_shubbak_ms",   g: "voice", t: "وقفة بعد كلمة «الشبّاك»", h: "", u: "ms", min: 0, max: 5000 },
-  { k: "pause_after_window_number_ms",  g: "voice", t: "وقفة بعد رقم الشبّاك", h: "", u: "ms", min: 0, max: 5000 },
+  { k: "gap_after_raqam_ms",   g: "voice", t: "الفراغ بعد «رقم»", h: "الصمت الذي تسمعه بين كلمة «رقم» ورقم التذكرة. 0 = يتلوها الرقم مباشرة.", u: "ms", min: 0, max: 5000 },
+  { k: "gap_after_number_ms",  g: "voice", t: "الفراغ بعد رقم التذكرة", h: "الصمت الذي تسمعه بين رقم التذكرة وكلمة «الشبّاك».", u: "ms", min: 0, max: 5000 },
+  { k: "gap_after_shubbak_ms", g: "voice", t: "الفراغ بعد «الشبّاك»", h: "الصمت الذي تسمعه بين كلمة «الشبّاك» ورقمه.", u: "ms", min: 0, max: 5000 },
 
   // [TABLE-MODE] 2026-12-10: 0 = الجداول (الافتراضي)، 1 = متابعة BUSY
   { k: "audio_timing",           g: "busy", t: "متابعة الكلمات بإشارة BUSY", h: "معطّل (الافتراضي): كل كلمة تُوقَّت بمدّتها في الجدول، فتأتي الكلمات متقاربة، موصولةً كانت BUSY أم لا. مفعّل: ينتظر الجهاز إشارة BUSY لنهاية كل كلمة قبل التي تليها، فالفراغ أطول لأن الشريحة تحتاج وقتاً لتجهيز كل ملف.", bool: true, min: 0, max: 1 },
   { k: "busy_audio_min_low_ms",  g: "busy", t: "أقصر إشارة تُعدّ صوتاً", h: "النبضة الأقصر منها تُهمَل، لأنها استلامُ أمرٍ لا تشغيل.", u: "ms", min: 150, max: 1500 },
   { k: "busy_no_low_resend_ms",  g: "busy", t: "إعادة الأمر إن لم تبدأ الإشارة", h: "إن لم تنخفض BUSY خلال هذه المدّة أُعيد أمر التشغيل مرّة واحدة.", u: "ms", min: 300, max: 5000 },
   { k: "busy_start_timeout_ms",  g: "busy", t: "مهلة بدء الصوت", h: "إن لم يبدأ الصوت خلالها انتقل الجهاز إلى جدول المدد الاحتياطي.", u: "ms", min: 800, max: 10000 },
-  { k: "busy_fallback_extra_ms", g: "busy", t: "الفراغ بين الكلمات (تعديل الجدول)", h: "يُضاف إلى مدّة كل كلمة في الجدول. القيمة الأكثر سالبية تقرّب الكلمات، وإن بالغت قُطعت الكلمة قبل نهايتها. ‎-400‎ تعطي نحو 400 مللي ثانية بين الكلمتين.", u: "ms", min: -2000, max: 3000 },
   { k: "busy_stuck_extra_ms",    g: "busy", t: "هامش الإشارة العالقة", h: "إن طالت الإشارة عن مدّة الكلمة بهذا القدر عُدّت الكلمة منتهية.", u: "ms", min: 200, max: 10000 },
   { k: "df_guard_after_vol_ms",  g: "busy", t: "مهلة بعد أمر مستوى الصوت", h: "", u: "ms", min: 0, max: 1000 },
   { k: "df_guard_after_stop_ms", g: "busy", t: "مهلة بعد أمر الإيقاف", h: "", u: "ms", min: 0, max: 1000 },
