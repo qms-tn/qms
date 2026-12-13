@@ -393,12 +393,11 @@ const ADMIN_EMAIL = "mohammed.khemila@gmail.com";
 const HEARTBEAT_TIMEOUT_MS = 200 * 1000;   // كما في الموقع: بعدها يُعدّ النظام غير متصل
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBxXyik950sP69VT5BLVZmqvqbAr-0-LcI",
-  authDomain: "qms-ea67a.firebaseapp.com",
-  databaseURL: "https://qms-ea67a-default-rtdb.firebaseio.com",
-  projectId: "qms-ea67a",
+  apiKey: "AIzaSyDMXCn68jPTrbwHZ7-YXI3HtiG84gOkITU",
+  authDomain: "qms-online-2658d.firebaseapp.com",
+  databaseURL: "https://qms-online-2658d-default-rtdb.firebaseio.com",
+  projectId: "qms-online-2658d"
 };
- 
 const app  = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db   = getDatabase(app);
@@ -418,9 +417,9 @@ const GROUPS = [
 ];
 const FIELDS = [
   { k: "silence_between_calls_ms",      g: "voice", t: "الصمت بين نداءين", h: "المدّة التي يسكت فيها الجهاز بعد نداءٍ قبل أن يبدأ الذي يليه.", u: "ms", min: 0, max: 10000 },
-  { k: "gap_after_raqam_ms",   g: "voice", t: "الفراغ بعد «رقم»", h: "الصمت الذي تسمعه بين كلمة «رقم» ورقم التذكرة. 0 = يتلوها الرقم مباشرة.", u: "ms", min: 0, max: 5000 },
-  { k: "gap_after_number_ms",  g: "voice", t: "الفراغ بعد رقم التذكرة", h: "الصمت الذي تسمعه بين رقم التذكرة وكلمة «الشبّاك».", u: "ms", min: 0, max: 5000 },
-  { k: "gap_after_shubbak_ms", g: "voice", t: "الفراغ بعد «الشبّاك»", h: "الصمت الذي تسمعه بين كلمة «الشبّاك» ورقمه.", u: "ms", min: 0, max: 5000 },
+  { k: "gap_after_raqam_ms",   g: "voice", t: "الفراغ بعد «رقم»", h: "يُضاف إلى أقصر فراغ آمن (نحو 400 مللي ثانية) بين «رقم» ورقم التذكرة. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
+  { k: "gap_after_number_ms",  g: "voice", t: "الفراغ بعد رقم التذكرة", h: "يُضاف إلى أقصر فراغ آمن بين رقم التذكرة وكلمة «الشبّاك». الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
+  { k: "gap_after_shubbak_ms", g: "voice", t: "الفراغ بعد «الشبّاك»", h: "يُضاف إلى أقصر فراغ آمن بين كلمة «الشبّاك» ورقمه. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
 
   // [TABLE-MODE] 2026-12-10: 0 = الجداول (الافتراضي)، 1 = متابعة BUSY
   { k: "audio_timing",           g: "busy", t: "متابعة الكلمات بإشارة BUSY", h: "معطّل (الافتراضي): كل كلمة تُوقَّت بمدّتها في الجدول، فتأتي الكلمات متقاربة، موصولةً كانت BUSY أم لا. مفعّل: ينتظر الجهاز إشارة BUSY لنهاية كل كلمة قبل التي تليها، فالفراغ أطول لأن الشريحة تحتاج وقتاً لتجهيز كل ملف.", bool: true, min: 0, max: 1 },
