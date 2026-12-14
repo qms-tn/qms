@@ -411,27 +411,36 @@ provider.setCustomParameters({ prompt: "select_account" });
 // =====================================================================
 const GROUPS = [
   { id: "voice",   icon: "🗣️", title: "إيقاع النداء الصوتي", sub: "كل قيمة هي الصمت الذي تسمعه في موضعها، ولا تؤثّر في غيرها." },
-  { id: "busy",    icon: "🎚️", title: "شريحة الصوت DFPlayer (التوقيت وإشارة BUSY)", sub: "الكلمات تُوقَّت بجدول المدد افتراضياً، وإشارة BUSY اختيارية وتُراقَب دائماً. لا تغيّر هذه القيم إلا لسبب." },
+  { id: "busy",    icon: "🎚️", title: "شريحة الصوت DFPlayer (التوقيت وإشارة BUSY)", sub: "الكلمات تُوقَّت إمّا بجدول المدد وإمّا بإشارة BUSY، ولكلّ وضعٍ قيمه المستقلّة لا تمسّ الأخرى؛ فلا تظهر هنا إلا قيم الوضع المختار." },
   { id: "i2s",     icon: "🔊", title: "مكبّر الصوت (نسخ I2S)", sub: "فتح المكبّر وإغلاقه حول كل نداء." },
   { id: "printer", icon: "🖨️", title: "الطابعة والحجز عبر الموقع", sub: "متى تُعدّ الطابعة منقطعة، وماذا يجري للحجز حينئذ." },
   { id: "power",   icon: "🌙", title: "توفير الطاقة", sub: "" },
 ];
 const FIELDS = [
-  { k: "silence_between_calls_ms",      g: "voice", t: "الصمت بين نداءين", h: "المدّة التي يسكت فيها الجهاز بعد نداءٍ قبل أن يبدأ الذي يليه.", u: "ms", min: 0, max: 10000 },
-  { k: "gap_after_raqam_ms",   g: "voice", t: "الفراغ بعد «رقم»", h: "يُضاف إلى أقصر فراغ آمن (نحو 400 مللي ثانية) بين «رقم» ورقم التذكرة. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
-  { k: "gap_after_number_ms",  g: "voice", t: "الفراغ بعد رقم التذكرة", h: "يُضاف إلى أقصر فراغ آمن بين رقم التذكرة وكلمة «الشبّاك». الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
-  { k: "gap_after_shubbak_ms", g: "voice", t: "الفراغ بعد «الشبّاك»", h: "يُضاف إلى أقصر فراغ آمن بين كلمة «الشبّاك» ورقمه. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
-  { k: "gap_after_window_ms",  g: "voice", t: "الفراغ بعد رقم الشبّاك", h: "انتظارٌ بعد آخر كلمة في النداء قبل أن يُوقَف الصوت، حتى لا يُقطع رقم الشبّاك. ثم يأتي «الصمت بين نداءين».", u: "ms", min: 0, max: 5000 },
+  { k: "silence_between_calls_ms", legacyDf: true, g: "voice", t: "الصمت بين نداءين", h: "المدّة التي يسكت فيها الجهاز بعد نداءٍ قبل أن يبدأ الذي يليه.", u: "ms", min: 0, max: 10000 },
+  { k: "gap_after_raqam_ms", legacyDf: true, g: "voice", t: "الفراغ بعد «رقم»", h: "يُضاف إلى أقصر فراغ آمن (نحو 400 مللي ثانية) بين «رقم» ورقم التذكرة. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
+  { k: "gap_after_number_ms", legacyDf: true, g: "voice", t: "الفراغ بعد رقم التذكرة", h: "يُضاف إلى أقصر فراغ آمن بين رقم التذكرة وكلمة «الشبّاك». الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
+  { k: "gap_after_shubbak_ms", legacyDf: true, g: "voice", t: "الفراغ بعد «الشبّاك»", h: "يُضاف إلى أقصر فراغ آمن بين كلمة «الشبّاك» ورقمه. الموجب يزيده، والسالب حتى ‎-300‎ ينقصه.", u: "ms", min: -300, max: 5000 },
+  { k: "gap_after_window_ms", legacyDf: true, g: "voice", t: "الفراغ بعد رقم الشبّاك", h: "انتظارٌ بعد آخر كلمة في النداء قبل أن يُوقَف الصوت، حتى لا يُقطع رقم الشبّاك. ثم يأتي «الصمت بين نداءين».", u: "ms", min: 0, max: 5000 },
 
   // [TABLE-MODE] 2026-12-10: 0 = الجداول (الافتراضي)، 1 = متابعة BUSY
-  { k: "audio_timing",           g: "busy", t: "متابعة الكلمات بإشارة BUSY", h: "معطّل (الافتراضي): كل كلمة تُوقَّت بمدّتها في الجدول، فتأتي الكلمات متقاربة، موصولةً كانت BUSY أم لا. مفعّل: ينتظر الجهاز إشارة BUSY لنهاية كل كلمة قبل التي تليها، فالفراغ أطول لأن الشريحة تحتاج وقتاً لتجهيز كل ملف.", bool: true, min: 0, max: 1 },
-  { k: "busy_audio_min_low_ms",  g: "busy", t: "أقصر إشارة تُعدّ صوتاً", h: "النبضة الأقصر منها تُهمَل، لأنها استلامُ أمرٍ لا تشغيل.", u: "ms", min: 150, max: 1500 },
-  { k: "busy_no_low_resend_ms",  g: "busy", t: "إعادة الأمر إن لم تبدأ الإشارة", h: "إن لم تنخفض BUSY خلال هذه المدّة أُعيد أمر التشغيل مرّة واحدة.", u: "ms", min: 300, max: 5000 },
-  { k: "busy_start_timeout_ms",  g: "busy", t: "مهلة بدء الصوت", h: "إن لم يبدأ الصوت خلالها انتقل الجهاز إلى جدول المدد الاحتياطي.", u: "ms", min: 800, max: 10000 },
-  { k: "busy_stuck_extra_ms",    g: "busy", t: "هامش الإشارة العالقة", h: "إن طالت الإشارة عن مدّة الكلمة بهذا القدر عُدّت الكلمة منتهية.", u: "ms", min: 200, max: 10000 },
-  { k: "df_guard_after_vol_ms",  g: "busy", t: "مهلة بعد أمر مستوى الصوت", h: "", u: "ms", min: 0, max: 1000 },
-  { k: "df_guard_after_stop_ms", g: "busy", t: "مهلة بعد أمر الإيقاف", h: "", u: "ms", min: 0, max: 1000 },
-  { k: "vol_refresh_idle_ms",    g: "busy", t: "تجديد مستوى الصوت أثناء الخمول", h: "يُعاد إرسال مستوى الصوت كلّ هذه المدّة، احتياطاً إن أعادت الشريحة تشغيل نفسها فارتفع صوتها.", u: "s", min: 5000, max: 600000 },
+  { k: "audio_timing",           g: "busy", t: "متابعة الكلمات بإشارة BUSY", h: "معطّل: تُوقَّت كل كلمة بطولها في جدول المدد، موصولةً كانت BUSY أم لا. مفعّل: ينتظر الجهاز إشارة BUSY حتى تنتهي الكلمة، ثم يمضي إلى التي تليها.", bool: true, min: 0, max: 1 },
+  { k: "tbl_margin_ms",                 g: "busy", mode: 0, t: "الهامش لكلّ الملفات", h: "يُضاف إلى طول كل ملف في الجدول، ليوافق الشريحةَ إن كانت أبطأ أو أسرع من الأطوال المقيسة. الصفر يعني الأطوال كما هي.", u: "ms", min: -2000, max: 3000 },
+  { k: "tbl_gap_after_raqam_ms",        g: "busy", mode: 0, t: "الفراغ بعد «رقم»", h: "يُزاد بعد طول «رقم» قبل أن يبدأ رقم التذكرة. الموجب يباعد بينهما، والسالب يقرّبهما.", u: "ms", min: -3000, max: 5000 },
+  { k: "tbl_gap_after_number_ms",       g: "busy", mode: 0, t: "الفراغ بعد رقم التذكرة", h: "يُزاد بعد طول رقم التذكرة قبل كلمة «الشبّاك». الموجب يباعد، والسالب يقرّب.", u: "ms", min: -3000, max: 5000 },
+  { k: "tbl_gap_after_shubbak_ms",      g: "busy", mode: 0, t: "الفراغ بعد «الشبّاك»", h: "يُزاد بعد طول كلمة «الشبّاك» قبل رقمه. الموجب يباعد، والسالب يقرّب.", u: "ms", min: -3000, max: 5000 },
+  { k: "tbl_silence_between_calls_ms",  g: "busy", mode: 0, t: "الصمت بين نداءين", h: "يُنتظر بعد آخر كلمة في النداء (طولها مع الهامش) قبل أن يبدأ النداء الذي يليه.", u: "ms", min: 0, max: 10000 },
+  { k: "busy_gap_after_raqam_ms",       g: "busy", mode: 1, t: "الصمت بعد «رقم»", h: "يسكت الجهاز هذه المدّة بعد أن تُعلن إشارة BUSY انتهاء «رقم»، ثم يبدأ رقم التذكرة. الصفر يجعلهما متّصلين.", u: "ms", min: 0, max: 5000 },
+  { k: "busy_gap_after_number_ms",      g: "busy", mode: 1, t: "الصمت بعد رقم التذكرة", h: "بعد انتهاء رقم التذكرة وقبل كلمة «الشبّاك».", u: "ms", min: 0, max: 5000 },
+  { k: "busy_gap_after_shubbak_ms",     g: "busy", mode: 1, t: "الصمت بعد «الشبّاك»", h: "بعد انتهاء كلمة «الشبّاك» وقبل رقمها.", u: "ms", min: 0, max: 5000 },
+  { k: "busy_silence_between_calls_ms", g: "busy", mode: 1, t: "الصمت بين نداءين", h: "بعد انتهاء آخر كلمة في النداء وقبل النداء الذي يليه.", u: "ms", min: 0, max: 10000 },
+  { k: "busy_audio_min_low_ms", legacyDf: true, g: "busy", t: "أقصر إشارة تُعدّ صوتاً", h: "النبضة الأقصر منها تُهمَل، لأنها استلامُ أمرٍ لا تشغيل.", u: "ms", min: 150, max: 1500 },
+  { k: "busy_no_low_resend_ms", legacyDf: true, g: "busy", t: "إعادة الأمر إن لم تبدأ الإشارة", h: "إن لم تنخفض BUSY خلال هذه المدّة أُعيد أمر التشغيل مرّة واحدة.", u: "ms", min: 300, max: 5000 },
+  { k: "busy_start_timeout_ms", legacyDf: true, g: "busy", t: "مهلة بدء الصوت", h: "إن لم يبدأ الصوت خلالها انتقل الجهاز إلى جدول المدد الاحتياطي.", u: "ms", min: 800, max: 10000 },
+  { k: "busy_stuck_extra_ms", legacyDf: true, g: "busy", t: "هامش الإشارة العالقة", h: "إن طالت الإشارة عن مدّة الكلمة بهذا القدر عُدّت الكلمة منتهية.", u: "ms", min: 200, max: 10000 },
+  { k: "df_guard_after_vol_ms", legacyDf: true, g: "busy", t: "مهلة بعد أمر مستوى الصوت", h: "", u: "ms", min: 0, max: 1000 },
+  { k: "df_guard_after_stop_ms", legacyDf: true, g: "busy", t: "مهلة بعد أمر الإيقاف", h: "", u: "ms", min: 0, max: 1000 },
+  { k: "vol_refresh_idle_ms", legacyDf: true, g: "busy", t: "تجديد مستوى الصوت أثناء الخمول", h: "يُعاد إرسال مستوى الصوت كلّ هذه المدّة، احتياطاً إن أعادت الشريحة تشغيل نفسها فارتفع صوتها.", u: "s", min: 5000, max: 600000 },
 
   { k: "audio_unmute_lead_ms", g: "i2s", t: "فتح المكبّر قبل النطق", h: "", u: "ms", min: 0, max: 500 },
   { k: "audio_mute_tail_ms",   g: "i2s", t: "إغلاق المكبّر بعد النطق", h: "", u: "ms", min: 0, max: 1000 },
@@ -805,16 +814,27 @@ function deviceSupports(k) {
   return true;
 }
 function cfgVal(k) { return cfg?.values?.[k]; }
+function newDfTiming() { return !!(st && st.values && typeof st.values === "object" && "tbl_margin_ms" in st.values); }
+function fieldShown(f) { return deviceSupports(f.k) && !(f.legacyDf && newDfTiming()); }
+function audioModeNow() {
+  const k = "audio_timing", devVal = st?.values?.[k];
+  const v = (k in edits) ? (edits[k] === null ? devVal : edits[k]) : (hasCfg(k) ? cfgVal(k) : devVal);
+  return Number(v) === 1 ? 1 : 0;
+}
+function applyModeVisibility() {
+  const m = audioModeNow();
+  document.querySelectorAll(".field[data-mode]").forEach(el => el.classList.toggle("hidden", Number(el.dataset.mode) !== m));
+}
 function hasCfg(k) { return cfg?.values && Object.prototype.hasOwnProperty.call(cfg.values, k); }
 
 let builtFor = "";
 function buildSettings() {
-  const supportKey = sys + "|" + FIELDS.map(f => deviceSupports(f.k) ? 1 : 0).join("");
+  const supportKey = sys + "|" + FIELDS.map(f => fieldShown(f) ? 1 : 0).join("");
   if (builtFor === supportKey && $("settingsWrap").children.length) { refreshSettings(); return; }
   builtFor = supportKey;
   const wrap = $("settingsWrap"); wrap.innerHTML = "";
   for (const g of GROUPS) {
-    const fs = FIELDS.filter(f => f.g === g.id && deviceSupports(f.k));
+    const fs = FIELDS.filter(f => f.g === g.id && fieldShown(f));
     if (!fs.length) continue;
     const card = document.createElement("div");
     card.className = "card";
@@ -857,6 +877,7 @@ function renderBusyStatus() {
 function fieldEl(f) {
   const el = document.createElement("div");
   el.className = "field"; el.dataset.k = f.k;
+  if (f.mode !== undefined) el.dataset.mode = String(f.mode);
   const lim = f.bool ? "" : `المسموح: <b>${human(f.min, f)}</b> إلى <b>${human(f.max, f)}</b>`;
   const input = f.bool
     ? `<label class="switch"><input type="checkbox" class="inp"><span class="slider"></span></label><span class="unit st-text"></span>`
@@ -931,6 +952,7 @@ function markField(f, rewriteInput = false) {
     if (changed && edits[f.k] === null) inp.value = "";
     inp.placeholder = changed && edits[f.k] === null ? "قيمة الكود" : "";
   }
+  if (f.k === "audio_timing") applyModeVisibility();
 }
 function refreshSettings() {
   // تعديل لم يُحفظ يبقى؛ وما حُفظ أو صار مطابقاً يُحذف من قائمة التعديلات
