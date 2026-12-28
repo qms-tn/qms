@@ -23,10 +23,10 @@
 <!-- معاينة الرابط عند مشاركته (واتساب، فيسبوك، تيليغرام) -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_TN">
-<meta property="og:url" content="https://med01k.github.io/QMS/">
+<meta property="og:url" content="https://qms-tn.github.io/qms/">
 <meta property="og:title" content="بريد حي الأمل | حجز التذاكر">
 <meta property="og:description" content="احجز تذكرتك وتابع دورك في مكتب بريد حي الأمل.">
-<meta property="og:image" content="https://med01k.github.io/QMS/og-image.png">
+<meta property="og:image" content="https://qms-tn.github.io/qms/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -1799,7 +1799,7 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
-const VAPID_KEY = "BHVKczf-qi6Dcun5s4GdvMoBnRDUe5vOTsKg5seNNgvgMBodd_fwlMaVNOROwIWJEZYOzRqXIhLC16Ore-3CDSs";
+const VAPID_KEY = "BNG5mhJSWmjPb9saS0U4KPY4-bdrTMhHxtmc7bZMVce9vkJ7BB2j17gj9ZdzYN3TLBA9h0XBuNxQbkuW2atnB3U";
 
 // حالات الحجز التي يكون فيها صاحبه ما زال في الطابور
 // [V5.33.2] "reserved" = رقم محجوز لم يُدخل صاحبه رمزه بعد (MasterV2.6 وما بعده)،
@@ -1977,12 +1977,12 @@ let autoClearTimer = null;
 /* [TRACK] حالة تتبّع التذكرة الورقية — تُحفظ في المتصفح فتبقى بعد إعادة التحميل أو إغلاق الصفحة.
    { ticket, margin, notify, pushOk, token, startedAt, startBefore, seenCurrent,
      turnSeen, turnConsole, doneAt, lastBefore, turnAlerted } */
-const WORKER_URL = "https://bitter-art-c98c.mohammed-khemila.workers.dev";
+const WORKER_URL = "https://odd-hill-74b6.m7025065.workers.dev";
 
 /* [TURNSTILE] 2026-11-28 — تحقق Cloudflare Turnstile قبل اشتراك تتبّع جديد (يمنع البرامج من الإغراق).
    المفتاح العلني (Site Key) من لوحة Cloudflare. فارغ = معطّل، والـ Worker لا يطلبه ما لم يُضبط سره.
    في الغالب لا يرى الزبون شيئاً، ولا يظهر المربع إلا إن احتاج Cloudflare تأكيداً منه. */
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGW4ECDKDzlvYc6B";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGp6Z98GgeVJD3fM";
 let turnstileLoading = null;
 let turnstileWidgetId = null;
 function loadTurnstile() {
@@ -2073,8 +2073,17 @@ function fetchWithTimeout(url, opts, ms) {
     const t = setTimeout(() => ctrl.abort(), ms);
     return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
 }
+/* [TS-SOFT] 2026-12-28 — على شبكة ضعيفة (نحو 30 كيلوبايت/ث) قد لا يكتمل تحقق Cloudflare أبداً، وكان سكربته
+   يُنتظر بلا مهلة. الآن: مهلة لتحميل السكربت ومهلة للتحقق (تُحسبان والصفحة ظاهرة فقط)، فإن لم يأتِ رمز
+   يُرسَل الاشتراك بدونه ويقبله الـ Worker بحد أضيق للتذكرة. التحقق يرفع الحد فقط ولا يمنع الإشعارات. */
+const TS_LOAD_MS = 15000;
+const TS_SOLVE_MS = 15000;
 async function runTurnstileWidget() {
-    if (!(await loadTurnstile()) || !window.turnstile) return "";
+    const loaded = await new Promise((resolve) => {
+        const stop = visibleTimeout(() => resolve(false), TS_LOAD_MS);
+        loadTurnstile().then((ok) => { stop(); resolve(ok); }, () => { stop(); resolve(false); });
+    });
+    if (!loaded || !window.turnstile) return "";
     const wrap = tsWrapEl();
     const box = wrap.querySelector(".ts-widget");
     return new Promise((resolve) => {
@@ -2109,7 +2118,7 @@ async function runTurnstileWidget() {
                 "after-interactive-callback": () => wrap.classList.remove("show")
             });
         } catch (e) { finish(""); return; }
-        arm(25000);
+        arm(TS_SOLVE_MS);   // [TS-SOFT] كانت 25 ثانية
     });
 }
 function solveTurnstile() {
@@ -3912,13 +3921,8 @@ async function doRegisterTrackPush() {
         }, WATCH_FETCH_TIMEOUT_MS);
         // [TURNSTILE] الاشتراك الجديد يحتاج رمز تحقق؛ التجديد (الهاتف نفسه والرقم نفسه) لا يحتاجه
         const isRenewal = !!(track.pushOk && track.token === token);
-        let firstTs = isRenewal ? "" : await getTurnstileToken();
-        // [LOCK-FIX] تعذّر التحقق (غالباً أُقفل الهاتف أثناءه أو ضعفت الشبكة): محاولة ثانية والصفحة ظاهرة
-        if (!isRenewal && !firstTs && TURNSTILE_SITE_KEY) {
-            await whenVisible();
-            if (!track || track.ticket !== ticketAtStart || !track.notify) return false;
-            firstTs = await getTurnstileToken();
-        }
+        // [TS-SOFT] إن لم يكتمل التحقق يُرسَل الاشتراك بلا رمز (كانت هنا محاولة تحقق ثانية تضاعف الانتظار)
+        const firstTs = isRenewal ? "" : await getTurnstileToken();
         let res;
         try {
             res = await postWatch(firstTs);
