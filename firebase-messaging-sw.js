@@ -9,11 +9,10 @@ firebase.initializeApp({
   projectId: "qms-ea67a",
   storageBucket: "qms-ea67a.firebasestorage.app",
   messagingSenderId: "1033282355143",
-  appId: "1:1033282355143:web:fe7c8f0b00d2e6da0ea3e2",
+  appId: "1:1033282355143:web:fe7c8f0b00d2e6da0ea3e2"
 });
 
-const APP_URL = "https://qms-tn.github.io/qms";
-
+const APP_URL = "https://qms-tn.github.io/qms/";
 
 // [تحديث] النسخة الجديدة من هذا الملف تعمل فوراً بعد رفعها، دون انتظار إغلاق كل نوافذ الموقع
 self.addEventListener("install", () => self.skipWaiting());
@@ -31,7 +30,7 @@ messaging.onBackgroundMessage((payload) => {
   const type = String(d.type || "prep").toLowerCase();
   const isTurn = (type === "turn" || type === "called");
 
-  return self.registration.showNotification(d.title || "البريد", {
+  return self.registration.showNotification(d.title || "بريد حي الأمل", {
     body: d.body || "",
     icon: d.icon || "icon-192.png",
     badge: "badge-96.png",
